@@ -1,5 +1,20 @@
 # Ember Aviation changelog
 
+## 0.10
+
+- **Passenger lists.** Every request now names each passenger with their title (Mr, Mrs, Ms, Miss, Master or Dr), age and role. For example:
+  - **Families:** spouse, children and a nanny.
+  - **Company trips:** the chief executive with their finance director, counsel and assistant.
+  - **Governments:** the minister with a private secretary, press secretary, protocol, an interpreter and armed protection officers.
+  - **Sports teams:** manager, coaches, doctor and players by position.
+  - **Tours:** the artist, tour manager, band and crew.
+  - Titles now match the name, so there's no more "Ms Henry".
+  - Returning clients and ministers keep the same name and age.
+- **A trip brief.** Each request explains the purpose in more detail, with the ground transport, baggage (skis, golf bags, team kit or flight cases), catering for the time of day with each passenger's dietary needs, special requests, security or discretion notes, the schedule and who to contact.
+  - Open "Passengers and trip brief" on any request or booked trip.
+- **Fixed:** a request that started with an empty positioning flight could leave out the passengers' own flight, so the trip was just the positioning leg, at a loss.
+- **Aircraft types in order.** The type lists, when adding an aircraft and when ordering one new, are now A–Z by manufacturer and model, grouped under each manufacturer.
+
 ## 0.09
 
 - **Choose the flight time.** A new picker next to the number of legs asks for any flight time, under an hour, or about 1, 1½, 2, 3, 4, 5, 6, 8, 10 or 12 hours. Requests then have legs of about that block time (within about 20%), chosen from destinations that fit.
