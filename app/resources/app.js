@@ -408,3 +408,114 @@ whatsNew = async function () { const v = DISPVER(); if (!ST.lastVer) { ST.lastVe
     if (sec.length) modal(`<h2>What's new in Ember Aviation ${esc(v)}</h2>${sec.map(s => `<h3>${esc(s.split("\n")[0])}</h3><ul>${s.split("\n").filter(l => /^\s*- /.test(l)).map(l => `<li style="margin-bottom:6px">${esc(l.replace(/^\s*- /, "").replace(/\*\*/g, ""))}</li>`).join("")}</ul>`).join("")}<div class="row"><span class="sp"></span><button class="gold" data-close>Got it</button></div>`); } catch (e) {} };
 if (DESK) setTimeout(() => { if (simS().auto) xpConnect(); else xpPill(); }, 2500); else setTimeout(xpPill, 500);
 setInterval(() => { const lp = $("xpLive"); if (lp && !XP.ok) lp.innerHTML = xpLiveHTML(); }, 5000);
+
+// ==================== 0.03: every aircraft type with its own performance; routes matched to range, take-off and landing distances; legs picker; company and type of operation ====================
+(window.AIRPORTS || []).forEach(a => { if (AP[a[0]]) AP[a[0]].el = a[8] || 0; });
+// [name, cruise kt, range nm, seats, take-off distance m (MTOW, sea level), landing distance m (unfactored), fuel kg/h, charter £/h, ICAO type]
+const TYPES3 = [
+  ["Pilatus PC-12 NGX", 290, 1800, 8, 790, 660, 230, 1700, "PC12"], ["Daher TBM 960", 330, 1730, 5, 730, 740, 200, 1500, "TBM9"], ["Cessna Grand Caravan EX", 195, 900, 10, 700, 500, 180, 1200, "C208"],
+  ["Beechcraft King Air 260", 310, 1720, 8, 1020, 1070, 300, 1700, "BE20"], ["King Air 350i", 312, 1800, 9, 1000, 1100, 330, 1900, "B350"], ["Piaggio P.180 Avanti EVO", 400, 1470, 7, 990, 870, 280, 2000, "P180"],
+  ["Cirrus Vision Jet G2+", 311, 1275, 5, 620, 530, 150, 1500, "SF50"], ["Eclipse 550", 375, 1125, 4, 750, 700, 180, 1500, "EA50"], ["Cessna Citation Mustang", 340, 1150, 4, 950, 750, 250, 1800, "C510"],
+  ["Embraer Phenom 100EV", 406, 1178, 5, 970, 740, 300, 2100, "E50P"], ["HondaJet Elite II", 422, 1547, 6, 1170, 900, 330, 2300, "HDJT"], ["Cessna Citation M2 Gen2", 404, 1550, 7, 970, 780, 330, 2200, "C25M"],
+  ["Cessna Citation CJ1+", 380, 1300, 5, 1000, 830, 300, 2000, "C525"], ["Cessna Citation CJ2+", 418, 1600, 6, 1050, 900, 380, 2400, "C25A"], ["Cessna Citation CJ3+", 416, 2040, 9, 1050, 870, 420, 2800, "C25B"],
+  ["Cessna Citation CJ4 Gen2", 451, 2165, 9, 1030, 900, 500, 3000, "C25C"], ["Beechcraft Premier IA", 450, 1200, 6, 1200, 930, 450, 2400, "PRM1"], ["Hawker 400XP", 450, 1400, 7, 1200, 1000, 550, 2500, "BE40"],
+  ["Nextant 400XTi", 460, 2000, 7, 1100, 1000, 520, 2700, "BE40"], ["Embraer Phenom 300E", 464, 2010, 9, 970, 780, 540, 3100, "E55P"], ["Pilatus PC-24", 440, 2000, 8, 893, 724, 520, 3100, "PC24"],
+  ["Learjet 45XR", 457, 1900, 8, 1500, 840, 600, 3000, "LJ45"], ["Dassault Falcon 8X", 488, 6450, 14, 1800, 660, 1300, 9500, "FA8X"], ["Learjet 75 Liberty", 465, 2080, 8, 1350, 850, 600, 3200, "LJ75"],
+  ["Learjet 60XR", 465, 2400, 7, 1650, 1050, 700, 3300, "LJ60"], ["Cessna Citation Excel", 430, 1850, 8, 1100, 960, 650, 3300, "C56X"], ["Cessna Citation XLS Gen2", 441, 2100, 9, 1070, 960, 650, 3500, "C56X"],
+  ["Cessna Citation Sovereign+", 460, 3200, 9, 1100, 900, 700, 3900, "C680"], ["Cessna Citation Latitude", 446, 2700, 9, 1110, 960, 700, 4200, "C68A"], ["Cessna Citation X+", 527, 3460, 9, 1590, 1100, 1000, 5000, "C750"],
+  ["Cessna Citation Longitude", 483, 3500, 12, 1500, 1030, 900, 5200, "C700"], ["Embraer Praetor 500", 466, 3340, 9, 1290, 860, 780, 4600, "E545"], ["Embraer Praetor 600", 466, 4018, 12, 1350, 860, 850, 5500, "E550"],
+  ["Embraer Legacy 500", 466, 3125, 9, 1280, 820, 800, 4500, "E550"], ["Embraer Legacy 650E", 459, 3900, 13, 1750, 1200, 1300, 7500, "E135"], ["Embraer Lineage 1000E", 470, 4600, 19, 2000, 1450, 2100, 14000, "E190"],
+  ["Hawker 800XP", 447, 2540, 8, 1560, 900, 800, 3500, "H25B"], ["Hawker 900XP", 448, 2900, 8, 1550, 900, 800, 3800, "H25B"], ["Hawker 4000", 470, 3200, 8, 1590, 900, 900, 4800, "HA4T"],
+  ["Gulfstream G150", 470, 2950, 8, 1600, 1100, 800, 4000, "G150"], ["Gulfstream G200", 459, 3400, 9, 1850, 1000, 900, 4500, "GALX"], ["Gulfstream G280", 482, 3600, 10, 1490, 1000, 950, 6000, "G280"],
+  ["Bombardier Challenger 300", 470, 3100, 9, 1490, 790, 900, 5500, "CL30"], ["Bombardier Challenger 350", 470, 3400, 10, 1460, 720, 900, 5800, "CL35"], ["Bombardier Challenger 3500", 470, 3400, 10, 1460, 720, 900, 6000, "CL35"],
+  ["Bombardier Challenger 604", 459, 4000, 12, 1780, 850, 1100, 6200, "CL60"], ["Bombardier Challenger 650", 470, 4000, 12, 1720, 850, 1100, 7000, "CL60"], ["Bombardier Challenger 850", 459, 2800, 15, 1800, 1500, 1400, 7000, "CRJ2"],
+  ["Dassault Falcon 50EX", 459, 3200, 9, 1430, 1080, 850, 5000, "FA50"], ["Dassault Falcon 2000S", 470, 3350, 10, 1300, 700, 950, 6000, "F2TH"], ["Dassault Falcon 2000LXS", 470, 4000, 10, 1400, 690, 1000, 6500, "F2TH"],
+  ["Dassault Falcon 900LX", 470, 4750, 12, 1600, 700, 1100, 7500, "F900"], ["Dassault Falcon 6X", 488, 5500, 14, 1740, 680, 1250, 9500, "FA6X"], ["Dassault Falcon 7X", 488, 5950, 14, 1740, 630, 1250, 9000, "FA7X"],
+  ["Gulfstream GIV-SP", 459, 4200, 14, 1600, 980, 1300, 7000, "GLF4"], ["Gulfstream G450", 476, 4350, 14, 1700, 960, 1250, 8000, "GLF4"], ["Gulfstream G500", 488, 5300, 16, 1600, 900, 1250, 9500, "GA5C"],
+  ["Gulfstream G550", 488, 6750, 16, 1800, 880, 1350, 10000, "GLF5"], ["Gulfstream G600", 488, 6600, 16, 1740, 920, 1350, 10500, "GA6C"], ["Gulfstream G650ER", 488, 7500, 16, 1920, 990, 1450, 12000, "GLF6"],
+  ["Gulfstream G700", 488, 7750, 19, 1910, 980, 1500, 13000, "GA7C"], ["Gulfstream G800", 488, 8000, 19, 1830, 1000, 1500, 13500, "GA8C"], ["Bombardier Global Express XRS", 488, 6150, 14, 1890, 800, 1450, 10500, "GLEX"],
+  ["Bombardier Global 5500", 488, 5900, 14, 1640, 670, 1350, 10000, "GL5T"], ["Bombardier Global 6500", 488, 6600, 14, 1880, 700, 1400, 11000, "GL5T"], ["Bombardier Global 7500", 488, 7700, 17, 1770, 740, 1550, 14000, "GL7T"],
+  ["Bombardier Global 8000", 516, 8000, 17, 1770, 740, 1600, 15000, "GL7T"], ["Airbus ACJ TwoTwenty", 450, 5650, 18, 1500, 1350, 1800, 14000, "BCS1"], ["Airbus ACJ319neo", 450, 6750, 19, 1900, 1450, 2100, 15000, "A19N"],
+  ["Airbus ACJ320neo", 450, 6000, 19, 2100, 1500, 2200, 16000, "A20N"], ["Boeing BBJ (737-700)", 450, 6000, 19, 2000, 1500, 2300, 17000, "B737"], ["Boeing BBJ MAX 8", 450, 6640, 19, 2200, 1600, 2200, 18000, "B38M"],
+  ["Airbus ACJ330neo", 470, 10700, 40, 2700, 1900, 5700, 50000, "A339"], ["Boeing BBJ 787-8", 488, 9945, 40, 2700, 1750, 5400, 45000, "B788"]]
+  .map(([name, kt, range, seats, to, ld, burn, rate, icao]) => ({name, kt, range, seats, to, ld, rw: to, burn, rate, icao}));
+TYPES.length = 0; TYPES3.forEach(t => TYPES.push(t));   // index 22 stays the Falcon 8X, the fallback for an unknown type
+const perf = T => ({...T, to: T.to || T.rw || 1500, ld: T.ld || Math.round((T.rw || 1500) * .55)});
+const elevOf = k => (AP[k] && AP[k].el) || 0, rwOf = k => (AP[k] && AP[k].rw) || 0;
+const toReq = (T, k, d) => { const P = perf(T); return Math.round(P.to * (.72 + .28 * Math.min(1, d / P.range)) * (1 + .07 * elevOf(k) / 1000)); };   // lighter on short legs, longer at high airports
+const ldReq = (T, k) => { const P = perf(T); return Math.round(P.ld / .6 * (1 + .04 * elevOf(k) / 1000)); };   // landing distance with the 60% safety factor
+const legOK = (T, a, b) => { const d = nm(a, b); return AP[a] && AP[b] && d >= 40 && d <= T.range * .92 && rwOf(a) >= toReq(T, a, d) && rwOf(b) >= ldReq(T, b); };
+
+// ---------- types of operation ----------
+const OPS = {charter: "Charter operator", corporate: "Corporate flight department", gov: "Government / state", private: "Private owner", sport: "Sports team", tour: "Music / entertainment tour"};
+const govOf = A => A.company && /government|ministry|state|royal|air force|presiden|parliament|cabinet/i.test(A.company) ? A.company : `Government of ${(AP[A.base] || {}).k || "the country"}`;
+const CAPS = ["EGWU", "EGLL", "LFPB", "EDDB", "LIRA", "LEMD", "EHAM", "EBBR", "LSZB", "LSGG", "LOWW", "EPWA", "LKPR", "LHBP", "LGAV", "LTAC", "EIDW", "ENGM", "ESSA", "EKCH", "EFHK", "LPPT", "OMAA", "OERK", "OTHH", "HECA", "GMME", "HKJK", "FAOR", "DNAA", "VIDP", "ZBAA", "RJTT", "RKSS", "WSSS", "WIII", "YSCB", "NZWN", "CYOW", "MMMX", "SBBR", "SAEZ", "SCEL", "SKBO", "KIAD", "KJFK", "LYBE", "LROP", "LBSF", "LDZA", "LJLJ", "LZIB", "EVRA", "EYVI", "EETN", "BIKF", "LMML", "LCLK", "OJAI", "OBBI", "OOMS", "VTBS", "WMKK", "RPLL", "VVNB", "DTTA", "DAAG", "HAAB", "HTDA"];
+const GOVP = [["a state visit", null], ["bilateral talks", null], ["a NATO summit", "EBBR"], ["the UN General Assembly", "KJFK"], ["an EU Council meeting", "EBBR"], ["a G20 summit", null], ["a trade mission", null], ["a climate conference", null], ["talks at the United Nations in Geneva", "LSGG"], ["a visit to embassy staff", null], ["the repatriation of citizens", null]];
+const GOVL = ["The Prime Minister", "The President", "The Minister of Foreign Affairs", "The Minister of Trade", "The Minister of Defence", "The Minister of Health", "A member of the Royal Family", "A parliamentary delegation", "The Chief of the Defence Staff"];
+const CITY = ["EGLL", "EGCC", "LFPG", "LFLL", "LFML", "EDDM", "EDDF", "EDDL", "EDDH", "LIMC", "LIRF", "LEMD", "LEBL", "LPPT", "EHAM", "EBBR", "LOWW", "LSZH", "EKCH", "ESSA", "ENGM", "EPWA", "LKPR", "LHBP", "LTFM", "LGAV", "EIDW", "EGPH", "EGBB", "OMDB", "OTHH", "KJFK", "KLAX", "KORD", "KATL", "KDFW", "KMIA", "KBOS", "KSFO", "KLAS", "CYYZ", "CYVR", "MMMX", "SBGR", "SAEZ", "RJTT", "VHHH", "WSSS", "YSSY", "YMML"];
+function clientOp(A) {
+  const op = A.op || "charter", T = typeOf(A), co = A.company || "";
+  if (op === "charter") { const C = clientMake(A); if (co) C.operator = co; return C; }
+  if (op === "corporate") return {kind: "business", op, name: `${pick(["The CEO", "The CFO", "The Chair", "The COO", "A board delegation", "The sales director", "The founder"])} of ${co || "the company"}`, company: co || null, purpose: pick(PURPOSE.business), pax: Math.max(1, Math.min(T.seats, 1 + R(Math.min(T.seats, 7)))), req: Math.random() < .35 ? pick(["Wi-Fi for a video call en route", "a working lunch on board", "printed board papers at each seat", "a car waiting at the steps"]) : null};
+  if (op === "gov") { const ctry = (AP[A.base] || {}).k || "", NATO = /United Kingdom|France|Germany|Italy|Spain|Portugal|Netherlands|Belgium|Luxembourg|Norway|Denmark|Iceland|Poland|Czech|Slovakia|Hungary|Romania|Bulgaria|Greece|Turkey|Estonia|Latvia|Lithuania|Croatia|Slovenia|Albania|Montenegro|North Macedonia|Finland|Sweden|United States|Canada/, EUm = /France|Germany|Italy|Spain|Portugal|Netherlands|Belgium|Luxembourg|Ireland|Austria|Denmark|Sweden|Finland|Poland|Czech|Slovakia|Hungary|Romania|Bulgaria|Greece|Croatia|Slovenia|Estonia|Latvia|Lithuania|Malta|Cyprus/;
+    const [why, at] = pick(GOVP.filter(([w]) => (!/NATO/.test(w) || NATO.test(ctry)) && (!/EU Council/.test(w) || EUm.test(ctry)))); const MON = /United Kingdom|Norway|Sweden|Denmark|Netherlands|Belgium|Spain|Luxembourg|Monaco|Liechtenstein|Japan|Thailand|Saudi Arabia|UAE|United Arab Emirates|Qatar|Jordan|Morocco|Bahrain|Oman|Kuwait|Brunei|Malaysia|Canada|Australia|New Zealand|Bhutan|Cambodia|Eswatini|Lesotho|Tonga/; return {kind: "gov", op, name: pick(GOVL.filter(x => !/Royal/.test(x) || MON.test(ctry))), company: govOf(A), purpose: why, fixed: at, pax: Math.max(2, Math.min(T.seats, 3 + R(T.seats))), req: pick(["armed close-protection officers on board", "a secure communications check before departure", "the press pool travels in the rear cabin", "diplomatic clearance obtained for every country on the route", "a red-carpet arrival: on blocks exactly on time"]), vip: true}; }
+  if (op === "private") return {kind: wpick(["leisure", "ski", "beach", "business"], [45, 20, 25, 10]), op, name: co ? `${co}` : "The owner", company: null, purpose: pick([...PURPOSE.leisure, ...PURPOSE.ski, ...PURPOSE.beach]), pax: Math.max(1, Math.min(T.seats, 1 + R(T.seats))), req: Math.random() < .5 ? pick(REQ) : null};
+  if (op === "sport") return {kind: "sport", op, name: co || "The team", company: null, purpose: pick(["an away match", "a cup tie", "a pre-season training camp", "a league fixture", "a cup final"]), pax: T.seats, req: pick(["kit and physio equipment: 600 kg in the hold", "a post-match meal for the squad", "an ice bath delivered to the hotel", "no media at the arrival airport"])};
+  return {kind: "tour", op, name: co || "The artist", company: null, purpose: pick(["the next show on the tour", "a festival headline slot", "an awards ceremony", "a TV appearance"]), pax: Math.max(2, Math.min(T.seats, 4 + R(T.seats))), req: pick(["the artist's own catering list", "a quiet cabin: the artist is resting before the show", "instrument cases in the cabin", "a car to the venue at arrival"])};
+}
+function destPick(from, T, C, excl) {
+  const ok = k => k !== from && !(excl || []).includes(k) && legOK(T, from, k), d0 = (C.fixed && ok(C.fixed)) ? C.fixed : null; if (d0) return d0;
+  const pools = {gov: CAPS, sport: CITY, tour: CITY, business: DEST.business, leisure: DEST.leisure, ski: DEST.ski, beach: DEST.beach, event: DEST.event}, pref = (pools[C.kind] || DEST.business).filter(ok);
+  if (pref.length && Math.random() < .8) return pick(pref);
+  const curated = [...new Set([...Object.values(DEST).flat(), ...CAPS, ...CITY])].filter(ok); if (curated.length && Math.random() < .6) return pick(curated);
+  const big = Object.keys(AP).filter(k => rwOf(k) >= 1800 && ok(k)); if (big.length && Math.random() < .7) return pick(big);
+  const any = Object.keys(AP).filter(ok); return any.length ? pick(any) : null; }
+const DWELL = {gov: [20, 60], sport: [18, 48], tour: [20, 40], business: [3, 28], leisure: [48, 160], ski: [96, 170], beach: [72, 170], event: [24, 72]};
+// the whole trip: the number of legs chosen in the picker (or a natural mix), each leg checked against the aircraft's range and runway needs
+makeTrip = function (A, when) {
+  const T = typeOf(A), from = A.loc || A.base; if (!AP[from]) return null; const C = clientOp(A), want = +ST.set.legs || 0;
+  const N = want || (C.kind === "tour" ? 3 + R(3) : C.kind === "gov" ? wpick([2, 3, 4], [55, 30, 15]) : wpick([1, 2, 3, 4], [38, 42, 13, 7]));
+  const stops = [from]; let pos = false;
+  if (!want && (A.op || "charter") === "charter" && Math.random() < .2) { const near = Object.keys(AP).filter(k => k !== from && rwOf(k) >= 1500 && legOK(T, from, k) && (d => d >= 40 && d <= 250)(nm(from, k))); if (near.length) { stops.push(pick(near)); pos = true; } }
+  while (stops.length - 1 < N) { const cur = stops[stops.length - 1], last = stops.length === N;
+    if (last && N >= 2 && Math.random() < .55 && legOK(T, cur, stops[pos ? 1 : 0]) && stops[pos ? 1 : 0] !== cur) { stops.push(stops[pos ? 1 : 0]); break; }   // the last leg takes them home
+    const nx = destPick(cur, T, C, stops.slice(Math.max(0, stops.length - 2))); if (!nx) return null; stops.push(nx); }
+  const t0 = dayTime(Math.round(((when || Date.now()) + (2 + R(46)) * 3600000) / 900000) * 900000, stops[pos ? 1 : 0]), legs = []; let t = t0;
+  for (let i = 0; i < stops.length - 1; i++) { const a = stops[i], b = stops[i + 1], blk = blockMin(a, b, T), isPos = pos && i === 0;
+    const dep = isPos ? t0 - (blk + 60) * 60000 : t; legs.push({a, b, dep, blk, pax: isPos ? 0 : C.pax, pos: isPos});
+    if (!isPos) { t = dep + blk * 60000; const [lo, hi] = DWELL[C.kind] || [3, 28]; t = dayTime(Math.round((t + (lo + R(hi - lo)) * 3600000) / 900000) * 900000, b); } }
+  legs.forEach(L => { L.d = Math.round(nm(L.a, L.b)); L.fuel = Math.round((L.blk / 60) * T.burn * 1.08 + T.burn * .75); L.toReq = toReq(T, L.a, L.d); L.ldReq = ldReq(T, L.b); });
+  if (legs.some(L => !legOK(T, L.a, L.b))) return null; const cs = nextCS(A, legs.length); legs.forEach((L, i) => L.cs = cs[i]);
+  const occ = legs.filter(L => !L.pos).reduce((a, L) => a + L.blk, 0) / 60, ph = legs.filter(L => L.pos).reduce((a, L) => a + L.blk, 0) / 60, nights = nightsOf(legs), mult = {gov: 1.1, corporate: 1, private: .9, sport: 1.05, tour: 1.05}[C.op] || (C.vip ? 1.15 : 1);
+  const quote = Math.round((occ * T.rate + ph * T.rate * .5 + nights * 1500 + legs.length * 250) * mult / 50) * 50, shape = legs.length === 1 ? "one" : stops[stops.length - 1] === stops[pos ? 1 : 0] ? (legs.length - (pos ? 1 : 0) === 2 ? "return" : "tour") : "tour";
+  return {id: Date.now() + R(1e5), ac: A.id, reg: A.reg, type: T.name, company: A.company || "", op: A.op || "charter", client: C, shape, legs, quote, made: Date.now(), expires: Date.now() + 3 * 3600000, status: "offer"}; };
+
+// ---------- the legs picker and the operator on each request ----------
+{ const sel = document.createElement("select"); sel.id = "legSel"; sel.style.width = "auto"; sel.setAttribute("aria-label", "Number of legs"); $("findBtn").before(sel); }
+function legSelFill() { const s = $("legSel"); if (!s) return; const v = String(ST.set.legs || ""); s.innerHTML = [["", "Any number of legs"], ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => [String(n), `${n} leg${n > 1 ? "s" : ""}`])].map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${l}</option>`).join(""); }
+document.addEventListener("change", e => { if (e.target.id === "legSel") { ST.set.legs = +e.target.value || 0; save(); } });
+{ const _r = render; render = function () { _r(); legSelFill(); }; }
+// runways and operation on the request card
+offerHTML = (f => function (o) { let h = f(o); try {
+    const tight = o.legs.map(L => [L, rwOf(L.a) - (L.toReq || 0), rwOf(L.b) - (L.ldReq || 0)]), worst = tight.reduce((w, x) => Math.min(w, x[1], x[2]), 1e9), wl = tight.find(x => x[1] === worst || x[2] === worst);
+    const perfLine = `<p class="why" style="margin:6px 0 0">Performance: every leg within ${esc(o.type)} range and runway limits.${wl ? ` Tightest: ${wl[1] === worst ? `take-off from ${wl[0].a} needs about ${fmtN(wl[0].toReq)} m of ${fmtN(rwOf(wl[0].a))} m` : `landing at ${wl[0].b} needs about ${fmtN(wl[0].ldReq)} m of ${fmtN(rwOf(wl[0].b))} m`}${elevOf(worst === wl[1] ? wl[0].a : wl[0].b) > 2000 ? ` (high airport, ${fmtN(elevOf(worst === wl[1] ? wl[0].a : wl[0].b))} ft)` : ""}.` : ""}</p>`;
+    const opChip = o.op && o.op !== "charter" ? `<span class="chip gold">${esc(OPS[o.op])}</span>` : "", co = o.company ? `<span class="chip">${esc(o.company)}</span>` : "";
+    h = h.replace('<div style="margin:10px 0">', `${opChip || co ? `<div class="row" style="margin-top:6px">${co}${opChip}</div>` : ""}<div style="margin:10px 0">`).replace(/(<div class="row" style="margin-top:10px">)/, perfLine + "$1"); } catch (e) {} return h; })(offerHTML);
+
+// ---------- aircraft form: company, type of operation, performance of the chosen type ----------
+acForm = (f => function (A) { f(A); A = A || {}; const nick = $("fNick").closest("label");
+  nick.insertAdjacentHTML("beforebegin", `<label>Company or operator name<input id="fCo" value="${esc(A.company || "")}" placeholder="e.g. Ember Aviation, Halden Capital, Government of Ireland, Red Bull Racing"></label>
+    <label>Type of operation<select id="fOp">${Object.entries(OPS).map(([k, l]) => `<option value="${k}" ${k === (A.op || "charter") ? "selected" : ""}>${l}</option>`).join("")}</select></label><p class="why" id="fOpTxt" style="margin:0"></p><p class="why" id="fPerf" style="margin:0"></p>`);
+  const C = A.custom || {}; $("cRw").closest("label").outerHTML = `<label>Take-off distance (m)<input id="cRw" type="number" value="${C.to || C.rw || 1500}"></label><label>Landing distance (m)<input id="cLd" type="number" value="${C.ld || Math.round((C.rw || 1500) * .55)}"></label>`;
+  const optxt = {charter: "Random charter clients: business, holidays, ski and beach trips, events.", corporate: "Your company's executives on business: meetings, roadshows, site visits.", gov: "Heads of government, ministers and delegations: state visits, summits, capitals. The government is the base country's unless you name another.", private: "The owner's family and friends: holidays, ski trips, villas.", sport: "The squad to away fixtures and training camps, with full cabins.", tour: "The artist and crew on multi-city tours."};
+  const upd = () => { $("fOpTxt").textContent = optxt[$("fOp").value]; const ty = $("fType").value, T = TYPES.find(t => t.name === ty); $("fPerf").textContent = T ? `${T.name}: ${T.kt} kt, ${fmtN(T.range)} nm range, ${T.seats} seats, take-off ${fmtN(T.to)} m, landing ${fmtN(T.ld)} m (unfactored), ${fmtN(T.burn)} kg/h, ${money(T.rate)} per hour.` : ""; };
+  $("fOp").addEventListener("change", upd); $("fType").addEventListener("change", upd); upd(); })(acForm);
+saveAc = (f => function (id) { const co = $("fCo") ? $("fCo").value.trim() : "", op = $("fOp") ? $("fOp").value : "charter", reg = $("fReg").value.trim().toUpperCase(), ld = $("cLd") ? +$("cLd").value || 0 : 0;
+  f(id); const A = ST.fleet.find(a => a.reg === reg); if (A) { A.company = co; A.op = op; if (A.custom) { A.custom.to = A.custom.rw; A.custom.ld = ld || Math.round(A.custom.rw * .55); } save(); render(); } })(saveAc);
+// the datalist of bases covers every airport in the database
+{ const _af = acForm; acForm = function (A) { _af(A); const dl = $("aptList"); if (dl) dl.innerHTML = Object.values(AP).map(a => `<option value="${a.i}">${esc(a.n)}, ${esc(a.c)}</option>`).join(""); }; }
+ferryForm = (f => function (A, home) { f(A, home); const dl = $("aptList2"); if (dl) dl.innerHTML = Object.values(AP).map(a => `<option value="${a.i}">${esc(a.n)}, ${esc(a.c)}</option>`).join(""); })(ferryForm);
+// a ferry also has to fit the aircraft's performance
+ferry = (f => function (A, to, why) { const T = typeOf(A), from = A.loc || A.base; if (AP[to] && AP[from] && to !== from && !legOK(T, from, to)) { const d = nm(from, to); return toast(d > T.range * .92 ? `Too far for a ${T.name} in one leg (${fmtN(d)} nm).` : rwOf(to) < ldReq(T, to) ? `${to}'s runway (${fmtN(rwOf(to))} m) is too short to land a ${T.name}: it needs about ${fmtN(ldReq(T, to))} m.` : `${from}'s runway is too short to take off for that distance.`); } return f(A, to, why); })(ferry);
+// fleet cards show the company and operation
+rFleet = (f => function () { f(); document.querySelectorAll("#pane-fleet .ac").forEach(el => { const A = ST.fleet.find(a => a.id === +el.dataset.sel); if (!A) return; const w = el.querySelector(".why"); if (w) w.insertAdjacentHTML("afterend", `<div class="row" style="margin-top:6px">${A.company ? `<span class="chip">${esc(A.company)}</span>` : ""}<span class="chip gold">${esc(OPS[A.op || "charter"])}</span></div>`); }); })(rFleet);

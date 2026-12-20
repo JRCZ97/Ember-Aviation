@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.1.0",
-  "displayVersion": "0.02",
+  "version": "1.2.0",
+  "displayVersion": "0.03",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 833770,
-  "sha256": "fb3ed1d93292b186d1314a821c7d53a82e9c7624c082b0563bd55a6680202fc3",
-  "notes": "X-Plane live connection with landing rate detection; settings drawer; What's new pop-up",
+  "size": 1793357,
+  "sha256": "6846a514d1417f6485c817691b6fdef5a9e8f0543cc5a9a67a49eca33c9d6f1a",
+  "notes": "Every business aircraft type with its own performance; routes matched to range and runways; legs picker; company and type of operation; airports worldwide",
   "released": "2026-12-20"
 }
