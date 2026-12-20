@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.2.0",
-  "displayVersion": "0.03",
+  "version": "1.3.0",
+  "displayVersion": "0.04",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 1793357,
-  "sha256": "6846a514d1417f6485c817691b6fdef5a9e8f0543cc5a9a67a49eca33c9d6f1a",
-  "notes": "Every business aircraft type with its own performance; routes matched to range and runways; legs picker; company and type of operation; airports worldwide",
+  "size": 1817339,
+  "sha256": "2cc58c384c5625c1ea6eae3dfcd1a4084a17bbc956db35e340dbb65dbae558a8",
+  "notes": "Tablet home screen with glass app icons; a callsign for each aircraft",
   "released": "2026-12-20"
 }

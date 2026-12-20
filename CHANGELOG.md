@@ -1,5 +1,18 @@
 # Ember Aviation changelog
 
+## 0.04
+
+- **A new tablet-style home screen.** Ember Aviation now opens on a home screen with glass app icons over an Ember wallpaper: Requests, Trips, Fleet, Logbook, Money, Career, Overview, Find flights, Add aircraft, SimBrief, X-Plane and Settings. Red badges show new requests and live trips.
+  - Widgets at the top show your next flight (or what to do next), the selected aircraft with its callsign and where it is (tap the arrows to switch aircraft), and this month's pay and your progress to the next rank.
+  - A status bar shows the date, time, X-Plane connection and new requests. A dock at the bottom keeps Home, Requests, Trips, Fleet, Money and Settings one tap away.
+  - Each section opens in a glass window. Tap Home or press Esc to go back.
+  - The SimBrief icon opens your next booked leg in SimBrief.
+- **A callsign for each aircraft.** When you add or edit an aircraft, enter its callsign:
+  - Three letters, such as **GIA**, give it running flight numbers: GIA101, GIA102 and so on. You can choose the first number.
+  - Anything else, such as **PKGHG**, is used as it is on every leg.
+  - Leave it empty to use the choice in Settings.
+  - The callsign also goes to SimBrief and shows on the fleet card.
+
 ## 0.03
 
 - **Every business aircraft type.** About 70 types, from the Vision Jet, TBM, PC-12 and King Airs through the Citations, Phenoms, Learjets, Hawkers, Challengers, Falcons, Gulfstreams and Globals to the ACJ319neo, ACJ320neo, BBJ, BBJ MAX, ACJ330neo and BBJ 787. Each has its own cruise speed, range, seats, take-off and landing distances, fuel burn and charter rate.
