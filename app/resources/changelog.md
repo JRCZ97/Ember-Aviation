@@ -1,5 +1,16 @@
 # Ember Aviation changelog
 
+## 0.12
+
+- **Going home, like a real operator.** When a trip ends away from base, operations decide when the aircraft goes home, at random:
+  - **About 30% of the time:** the next request is a client flying one way to its home base, marked "Takes it home".
+  - **About 25%:** a positioning flight home later the same day.
+  - **About 25%:** a positioning flight in one to four days.
+  - **About 20%:** a positioning flight in about a week.
+- Until then, requests keep coming from wherever the aircraft is. Another trip changes the plan, and ending up back at base clears it.
+- When it's time, the positioning flight is booked automatically. It includes a fuel stop if home is too far for one leg, departs in daytime, and its seats go on sale as empty legs. You get a notification with the callsign and departure time.
+- The fleet card shows the plan (for example "Back to EGLF around Tue 22 Dec"), and the aircraft picker and live map show the aircraft as "Going home".
+
 ## 0.11
 
 - **Live map.** A new Live map app, on the home screen and in the dock, shows your flight as you fly it in X-Plane.

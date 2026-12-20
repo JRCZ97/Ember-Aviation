@@ -1204,7 +1204,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 </style>`);
 { const s = $("acSel"); s.style.display = "none"; s.insertAdjacentHTML("afterend", `<button id="acPick" type="button" aria-haspopup="listbox" aria-expanded="false" title="Choose an aircraft (Ctrl+K)"></button>`); document.body.insertAdjacentHTML("beforeend", `<div id="acPop" role="dialog" aria-label="Choose an aircraft"></div>`); }
 let APQ = "", APK = 0;
-const acStat = A => { if (mxDown(A)) return ["var(--red)", "Grounded"]; const t = ST.trips.find(x => x.ac === A.id && ["booked", "flying"].includes(x.status)); if (t) return t.status === "flying" ? ["var(--gold)", "On a trip"] : ["#4C8DF6", "Booked"]; return ["var(--ok)", "Available"]; };
+const acStat = A => { if (mxDown(A)) return ["var(--red)", "Grounded"]; if (ST.trips.some(t => t.ac === A.id && t.homeRun && t.status === "booked")) return ["#9AA3BA", "Going home"]; const t = ST.trips.find(x => x.ac === A.id && ["booked", "flying"].includes(x.status)); if (t) return t.status === "flying" ? ["var(--gold)", "On a trip"] : ["#4C8DF6", "Booked"]; return ["var(--ok)", "Available"]; };
 function acPickLabel() { const b = $("acPick"), A = ac(); if (!b) return; if (!A) { b.innerHTML = `<span class="tx"><b>No aircraft</b><small>Add one to start</small></span>`; return; } const T = typeOf(A), s = acStat(A);
   b.innerHTML = `<span class="ab">${esc(A.reg.replace(/[^A-Z0-9]/gi, "").slice(-3))}</span><span class="tx"><b>${esc(A.reg)}</b><small>${esc(T.name)} · at ${esc(A.loc || A.base)} · <span style="color:${s[0]}">${s[1]}</span></small></span>${ST.fleet.length > 1 ? `<span class="cv">▾</span>` : ""}`; }
 function acPopRender() { const p = $("acPop"); if (!p.classList.contains("on")) return; const q = APQ.trim().toLowerCase(), g = ST.set.pickGroup || "op", cur = ac();
@@ -1403,3 +1403,54 @@ document.addEventListener("change", e => { if (e.target.id === "lmShowBk") liveS
 show = (f => function (p) { if (p === "live") LFIT = !XP.ok; return f.apply(this, arguments); })(show);
 // redraw when X-Plane connects or disconnects
 xpPill = (f => function () { const r = f.apply(this, arguments); try { if (PAGE === "live" && XP._lmOk !== XP.ok) { XP._lmOk = XP.ok; liveStatic(); liveUpdate(); } } catch (e) {} return r; })(xpPill);
+
+// =====================================================================
+// 0.12: aircraft away from base go home when operations decide: on the next request, later the same day, in a few days or about a week
+// =====================================================================
+const busyAc = A => ST.trips.some(t => t.ac === A.id && ["booked", "flying"].includes(t.status));
+const away = A => A && A.base && (A.loc || A.base) !== A.base;
+// next request home 30%, same day 25%, a few days 25%, about a week 20%
+function homeRoll(A) { if (!away(A)) { A.home = null; return; } const now = Date.now(), x = Math.random();
+  A.home = x < .3 ? {mode: "next", due: now + (2 + R(3)) * DAY, made: now} : x < .55 ? {mode: "day", due: now + (1.5 + Math.random() * 4.5) * HOUR, made: now} : x < .8 ? {mode: "days", due: now + (1 + Math.random() * 3) * DAY, made: now} : {mode: "week", due: now + (5 + Math.random() * 3) * DAY, made: now}; }
+const homeTxt = A => { const h = A.home; if (!h || !away(A)) return ""; if (h.trip) return `Going home to ${A.base}: positioning flight booked`; if (h.mode === "next") return `Next request takes it home to ${A.base}`;
+  return `Back to ${A.base} ${h.mode === "day" ? "later today" : `around ${dLocal(h.due, tzOf(A.loc || A.base))}`}`; };
+// the positioning flight home (with a fuel stop if it's too far for one leg); it goes on sale as an empty leg
+// the shortest chain of fuel stops (each stop costs the equivalent of 150 nm), using airports with 1,800 m or more of runway
+function routeVia(T, from, to) { const K = Object.keys(AP).filter(k => (k === to || k === from || rwOf(k) >= 1800) && AP[k].la != null), n = K.length, la = new Float64Array(n), lo = new Float64Array(n), cl = new Float64Array(n), idx = {};
+  K.forEach((k, i) => { idx[k] = i; la[i] = AP[k].la * Math.PI / 180; lo[i] = AP[k].lo * Math.PI / 180; cl[i] = Math.cos(la[i]); });
+  const D = (i, j) => { const a = Math.sin((la[j] - la[i]) / 2) ** 2 + cl[i] * cl[j] * Math.sin((lo[j] - lo[i]) / 2) ** 2; return 6880.2 * Math.asin(Math.min(1, Math.sqrt(a))); };   // nm
+  const s0 = idx[from], z = idx[to], R_ = T.range * .92, band = R_ / 60 * Math.PI / 180; if (s0 == null || z == null) return null;
+  const h = i => { const d = D(i, z); return d + 150 * Math.max(0, Math.ceil(d / R_) - 1); }, g = new Float64Array(n).fill(1e12), prev = new Int32Array(n).fill(-1), closed = new Uint8Array(n), heap = [];
+  const push = (f, i) => { heap.push([f, i]); let c = heap.length - 1; while (c) { const p = (c - 1) >> 1; if (heap[p][0] <= heap[c][0]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === c) break; [heap[m], heap[c]] = [heap[c], heap[m]]; c = m; } } return top; };
+  g[s0] = 0; push(h(s0), s0); let it = 0;
+  while (heap.length && it++ < 4000) { const [, u] = pop(); if (closed[u]) continue; closed[u] = 1; if (u === z) break;
+    for (let k = 0; k < n; k++) { if (closed[k] || Math.abs(la[k] - la[u]) > band) continue; const e = D(u, k); if (e > R_ || e < 40) continue; const nd = g[u] + e + 150; if (nd >= g[k]) continue; if (!legOK(T, K[u], K[k])) continue; g[k] = nd; prev[k] = u; push(nd + h(k) - (k === z ? 0 : 0), k); } }
+  if (prev[z] < 0) return null; const path = [z]; while (path[0] !== s0) path.unshift(prev[path[0]]); return path.length <= 10 ? path.map(i => K[i]) : null; }
+function homeFerry(A) { const T = typeOf(A), from = A.loc || A.base, to = A.base; if (!AP[from] || !AP[to]) return null; let stops = [from, to];
+  if (!legOK(T, from, to)) { stops = routeVia(T, from, to); if (!stops) return null; }
+  let t = dayTime(Math.round((Date.now() + (60 + R(60)) * 60000) / 900000) * 900000, from); const legs = [];
+  for (let i = 0; i < stops.length - 1; i++) { const a = stops[i], b = stops[i + 1], blk = blockMin(a, b, T); legs.push({a, b, dep: t, blk, pax: 0, pos: true, d: Math.round(nm(a, b)), fuel: Math.round(blk / 60 * T.burn * 1.08 + T.burn * .75), toReq: toReq(T, a, nm(a, b)), ldReq: ldReq(T, b), cs: nextCS(A, 1)[0]}); t += (blk + 45) * 60000; }
+  const trip = {id: Date.now() + R(1e4), ac: A.id, reg: A.reg, type: T.name, client: {kind: "ferry", name: "Ember Aviation", company: null, purpose: `returning to base at ${to}`, pax: 0}, shape: "ferry", legs, quote: 0, made: Date.now(), status: "booked", ferry: true, homeRun: true};
+  ST.trips.push(trip); A.home = Object.assign(A.home || {}, {trip: trip.id}); save();
+  const L0 = legs[0]; toast(`Operations: ${A.reg} is going home. ${L0.cs} ${from} → ${to}${stops.length > 2 ? ` via ${stops.slice(1, -1).join(", ")}` : ""} departs ${tLocal(L0.dep, tzOf(from))} local, ${dLocal(L0.dep, tzOf(from))}.`);
+  notify("Ember Aviation · positioning home", `${A.reg}: ${from} to ${to}, departs ${tLocal(L0.dep, tzOf(from))} local ${dLocal(L0.dep, tzOf(from))}.`); return trip; }
+function homeTick() { if (!LOADED) return; const now = Date.now(); let ch = false;
+  ST.fleet.forEach(A => { if (!away(A)) { if (A.home) { A.home = null; ch = true; } return; } if (busyAc(A)) return; if (typeof mxDown === "function" && mxDown(A)) return;
+    if (!A.home) { homeRoll(A); ch = true; return; }
+    if (A.home.trip) { if (!byTrip(A.home.trip) || !["booked", "flying"].includes(byTrip(A.home.trip).status)) { A.home.trip = null; homeRoll(A); ch = true; } return; }
+    if (now >= A.home.due) { if (A.home.mode === "next") { A.home = {mode: "day", due: now + (1 + Math.random() * 3) * HOUR, made: now}; ch = true; return; } ST.offers = ST.offers.filter(o => o.ac !== A.id); if (homeFerry(A)) ch = true; else { A.home.due = now + DAY; ch = true; } } });
+  if (ch) { save(); if (!document.querySelector(".ov") && ["fleet", "home", "trips", "live"].includes(PAGE)) render(); } }
+setInterval(homeTick, 30000); setTimeout(homeTick, 4000);
+// a finished trip that leaves the aircraft away from base starts a new plan
+completeTrip = (f => function (tid) { const r = f.apply(this, arguments); try { const t = byTrip(tid), A = t && ST.fleet.find(a => a.id === t.ac); if (A && t.status === "done") { if (away(A)) homeRoll(A); else A.home = null; save(); } } catch (e) {} return r; })(completeTrip);
+// "next request": the first new request for that aircraft is a one-way flight home with a client going that way
+let HOMEFORCE = null;
+destPick = (f => function (from, T, C, excl) { if (HOMEFORCE && HOMEFORCE !== from && legOK(T, from, HOMEFORCE) && (typeof ftOK !== "function" || ftOK(from, HOMEFORCE, T))) return HOMEFORCE; return f.apply(this, arguments); })(destPick);
+genOffers = (f => function (n, A) { A = A || ac(); try { if (A && A.home && A.home.mode === "next" && !A.home.trip && away(A) && !(typeof mxDown === "function" && mxDown(A)) && !ST.offers.some(o => o.ac === A.id && o.homeward)) {
+    const keep = ST.set.legs; ST.set.legs = 1; HOMEFORCE = A.base; let t = null; for (let i = 0; i < 8 && !t; i++) { const x = makeTrip(A); if (x && x.legs[x.legs.length - 1].b === A.base) t = x; } HOMEFORCE = null; ST.set.legs = keep;
+    if (t) { t.homeward = true; ST.offers.unshift(t); save(); return 1 + f.call(this, Math.max(0, n - 1), A); } } } catch (e) { HOMEFORCE = null; } return f.apply(this, arguments); })(genOffers);
+offerHTML = (f => function (o) { let h = f(o); try { if (o.homeward) h = h.replace('<div style="margin:10px 0">', `<div class="row" style="margin-top:8px"><span class="chip ok">Takes ${esc(o.reg)} home to ${esc((ST.fleet.find(a => a.id === o.ac) || {}).base || "")}</span></div><div style="margin:10px 0">`); } catch (e) {} return h; })(offerHTML);
+// show the plan on the fleet cards, the Hangar-style status and the trip list
+rFleet = (f => function () { f(); try { document.querySelectorAll("#pane-fleet .ac").forEach(el => { const A = ST.fleet.find(a => a.id === +el.dataset.sel), tx = A && homeTxt(A); if (!tx) return; const w = el.querySelector(".why"); if (w) w.insertAdjacentHTML("afterend", `<div class="why" style="margin-top:4px">↩ ${esc(tx)}</div>`); }); } catch (e) {} })(rFleet);
+legsTable = (f => function (t) { let h = f.apply(this, arguments); if (t && t.homeRun) h = `<p class="why" style="margin:0 0 6px">Positioning ${esc(t.reg)} back to its home base, booked by operations. The seats are on sale as empty legs.</p>` + h; return h; })(legsTable);

@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.10.0",
-  "displayVersion": "0.11",
+  "version": "1.11.0",
+  "displayVersion": "0.12",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 1958924,
-  "sha256": "818cb7d1b11fb74824187b4c56b0f629a55848aa1afde52fe0f6e16600da93fa",
-  "notes": "Live map",
+  "size": 1968455,
+  "sha256": "63e9e0c1e71e437b535dbd172758fb493d1a10ee5e198a217849d00747395dd6",
+  "notes": "Aircraft go home when operations decide",
   "released": "2026-12-20"
 }
