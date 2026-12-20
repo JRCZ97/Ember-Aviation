@@ -1,5 +1,10 @@
 # Ember Aviation changelog
 
+## 0.13
+
+- **Fixed:** the live map was too tall for the window, so the bottom of it and the panels beside it were cut off. It now fits the space between the top bar and the dock at any window size. The map buttons have moved to the top of the map.
+- **Version number on screen.** The status bar at the top now shows which version you're running, next to the Ember Aviation logo.
+
 ## 0.12
 
 - **Going home, like a real operator.** When a trip ends away from base, operations decide when the aircraft goes home, at random:

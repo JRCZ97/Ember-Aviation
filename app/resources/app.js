@@ -1360,7 +1360,7 @@ function liveFit(all) { if (!LM) return; const pts = []; const ll = liveLeg();
   else ST.fleet.forEach(A => { const a = AP[A.loc || A.base]; if (a) pts.push([a.la, a.lo]); });
   if (XP.ok && XP.v.lat != null && !pts.length) pts.push([XP.v.lat, XP.v.lon]);
   if (pts.length > 1) LM.fitBounds(pts, {padding: [40, 40], maxZoom: 9}); else if (pts.length) LM.setView(pts[0], 8); }
-function liveBtns() { const b = $("lmFollow"); if (b) { b.textContent = LFOLLOW ? "Following the aircraft" : "Follow the aircraft"; b.className = LFOLLOW && XP.ok ? "gold" : "ghost"; b.disabled = !XP.ok; } }
+function liveBtns() { const b = $("lmFollow"); if (b) { b.textContent = LFOLLOW && XP.ok ? "Following the aircraft" : "Follow the aircraft"; b.className = LFOLLOW && XP.ok ? "gold" : "ghost"; b.disabled = !XP.ok; } }
 function liveUpdate() { if (!LM || !$("liveMap")) return; const v = XP.v, on = XP.ok && v.lat != null, ll = liveLeg(), box = $("lmFlight");
   if (on) { const hdg = v.hdg != null ? +v.hdg : (XP.trk || 0), ic = L.divIcon({className: "lmme", html: `<div style="transform:rotate(${hdg}deg)">${planeSVG("#B08A45", 34)}</div>`, iconSize: [34, 34], iconAnchor: [17, 17]});
     if (!LML.me) LML.me = L.marker([v.lat, v.lon], {icon: ic, zIndexOffset: 1000}).addTo(LM); else { LML.me.setLatLng([v.lat, v.lon]); LML.me.setIcon(ic); }
@@ -1381,10 +1381,10 @@ PAGES.push(["live", "Live map"]); X06.live = () => rLive();
 Object.assign(HI, {live: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/><circle cx="16.5" cy="10" r="1.6" fill="currentColor"/>'});
 APPSH.splice(2, 0, ["live", "Live map", "live", "#2E9E8F", "nav"]); DOCK.splice(3, 0, "live");
 document.head.insertAdjacentHTML("beforeend", `<style>
-.lmw{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;height:calc(100vh - 250px);min-height:420px}
-#liveMap{border-radius:18px;height:100%;background:#dfe3ea;z-index:0}.lmside{overflow:auto;display:flex;flex-direction:column;gap:0}.lmside .card{margin-bottom:12px}
-@media(max-width:1000px){.lmw{grid-template-columns:1fr;height:auto}#liveMap{height:58vh}}
-.lmbar{position:absolute;left:12px;bottom:12px;z-index:500;display:flex;gap:8px}.lmbar button{box-shadow:0 2px 10px rgba(10,20,40,.2)}.lmbar .ghost{background:var(--card)}
+.lmw{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;height:calc(100vh - 330px);min-height:300px}
+#liveMap{border-radius:18px;height:100%;background:#dfe3ea;z-index:0}.lmside{overflow:auto;display:flex;flex-direction:column;gap:0;min-height:0}.lmside .card:last-child{margin-bottom:0}.lmside .card{margin-bottom:12px}
+@media(max-width:1000px){.lmw{grid-template-columns:1fr;height:auto}#liveMap{height:calc(100vh - 380px);min-height:260px}}
+.lmbar{position:absolute;left:12px;top:12px;margin-left:44px;z-index:500;display:flex;gap:8px}.lmbar button{box-shadow:0 2px 10px rgba(10,20,40,.2)}.lmbar .ghost{background:var(--card)}
 .lmapt span{display:inline-block;transform:translate(-50%,-50%);background:var(--c);color:#fff;font:700 11px Barlow,Inter,sans-serif;padding:2px 6px;border-radius:7px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap}.lmapt span.big{font-size:12.5px;padding:3px 8px}
 .lmacb{display:inline-flex;align-items:center;gap:5px;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);color:#16203A;font:600 11px Inter,sans-serif;padding:2px 7px 2px 5px;border-radius:9px;box-shadow:0 1px 5px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer}.lmacb i{width:8px;height:8px;border-radius:50%}
 .lmme div{filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transition:transform .8s linear}
@@ -1454,3 +1454,12 @@ offerHTML = (f => function (o) { let h = f(o); try { if (o.homeward) h = h.repla
 // show the plan on the fleet cards, the Hangar-style status and the trip list
 rFleet = (f => function () { f(); try { document.querySelectorAll("#pane-fleet .ac").forEach(el => { const A = ST.fleet.find(a => a.id === +el.dataset.sel), tx = A && homeTxt(A); if (!tx) return; const w = el.querySelector(".why"); if (w) w.insertAdjacentHTML("afterend", `<div class="why" style="margin-top:4px">↩ ${esc(tx)}</div>`); }); } catch (e) {} })(rFleet);
 legsTable = (f => function (t) { let h = f.apply(this, arguments); if (t && t.homeRun) h = `<p class="why" style="margin:0 0 6px">Positioning ${esc(t.reg)} back to its home base, booked by operations. The seats are on sale as empty legs.</p>` + h; return h; })(legsTable);
+// the version, always visible in the status bar
+sbarHTML = (f => function () { return f().replace('<div class="sbl">', `<div class="sbl"><span class="sbv" title="Ember Aviation version ${esc(DISPVER())} · Settings › Updates">v${esc(DISPVER())}</span>`); })(sbarHTML);
+document.head.insertAdjacentHTML("beforeend", `<style>#sbar .sbl{display:flex;align-items:center;gap:10px}#sbar .sbl img{order:0}.sbv{order:1;font-size:11px;font-weight:600;color:rgba(255,255,255,.75);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:1px 7px;border-radius:99px;letter-spacing:.02em}</style>`);
+// the map fills exactly the space left in the window (side by side), so nothing is cut off at any size
+function liveFitBox() { const w = document.querySelector(".lmw"), m = document.querySelector("main"); if (!w || !m || PAGE !== "live") return; if (window.innerWidth <= 1000) { w.style.height = ""; return; }
+  const mb = m.getBoundingClientRect(), wb = w.getBoundingClientRect(), pad = parseFloat(getComputedStyle(m).paddingBottom) || 0, h = Math.max(300, Math.floor(mb.bottom - pad - (wb.top - mb.top + mb.top) - 2 + m.scrollTop * 0));
+  w.style.height = h + "px"; if (LM) LM.invalidateSize(); }
+rLive = (f => function () { const r = f.apply(this, arguments); requestAnimationFrame(liveFitBox); return r; })(rLive);
+window.addEventListener("resize", () => requestAnimationFrame(liveFitBox));
