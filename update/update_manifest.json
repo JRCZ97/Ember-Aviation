@@ -1,0 +1,10 @@
+{
+  "applicationId": "uk.co.embergroup.aviation.pilot",
+  "version": "1.0.0",
+  "displayVersion": "1.00",
+  "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
+  "size": 818810,
+  "sha256": "76ccfc66b740d848a2679f0df81d2ac24191baf059b1c6593b8854a4850d0292",
+  "notes": "First release",
+  "released": "2026-12-20"
+}

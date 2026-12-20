@@ -1,0 +1,6 @@
+app/bin/
+app/dist/
+app/.storage/
+app/.tmp/
+app/neutralinojs.log
+tools/node_modules/

@@ -1,0 +1,1 @@
+{"name":"ember-aviation-tools","private":true,"type":"module","dependencies":{"@maplibre/maplibre-gl-leaflet":"^0.1.4","jspdf":"^2.5.2","leaflet":"^1.9.4","maplibre-gl":"^5.24.1","pe-library":"^1.0.0","resedit":"^2.0.0"}}

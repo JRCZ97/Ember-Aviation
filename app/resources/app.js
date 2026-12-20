@@ -1,0 +1,326 @@
+// Ember Aviation · fly any private jet, any registration, from any home base
+"use strict";
+const DESK = typeof Neutralino !== "undefined" && !!window.NL_PORT;
+if (DESK) { try { Neutralino.init(); } catch (e) {} }
+const UPDATE_URL = "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/update_manifest.json";
+const APPVER = () => window.NL_APPVERSION || "1.0.0", DISPVER = () => window.NL_DISPLAYVER || "1.00";
+const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const R = n => Math.floor(Math.random() * n), pick = a => a[R(a.length)], wpick = (a, w) => { let t = w.reduce((x, y) => x + y, 0), r = Math.random() * t; for (let i = 0; i < a.length; i++) { if ((r -= w[i]) < 0) return a[i]; } return a[a.length - 1]; };
+const fmtN = n => Math.round(n).toLocaleString("en-GB");
+const hm = min => `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, "0")}`;
+
+// ---------- airports ----------
+const AP = {}; (window.AIRPORTS || []).forEach(([i, n, c, k, la, lo, tz, rw]) => { AP[i] = {i, n, c, k, la, lo, tz, rw}; });
+const nm = (a, b) => { const A = AP[a], B = AP[b]; if (!A || !B) return 0; const r = Math.PI / 180, d = Math.sin((B.la - A.la) * r / 2) ** 2 + Math.cos(A.la * r) * Math.cos(B.la * r) * Math.sin((B.lo - A.lo) * r / 2) ** 2; return 3440.065 * 2 * Math.asin(Math.sqrt(d)); };
+const where = k => AP[k] ? `${AP[k].c}${AP[k].k ? ", " + AP[k].k : ""}` : k;
+const tLocal = (t, tz) => { try { return new Date(t).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit", timeZone: tz || "UTC"}); } catch (e) { return new Date(t).toISOString().slice(11, 16); } };
+const dLocal = (t, tz) => { try { return new Date(t).toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short", timeZone: tz || "UTC"}); } catch (e) { return new Date(t).toISOString().slice(0, 10); } };
+const tzOf = k => (AP[k] && AP[k].tz) || "UTC";
+
+// ---------- aircraft types: cruise kt, range nm (typical load), seats, runway m, fuel kg/h, charter £/h, ICAO type ----------
+const TYPES = [
+  ["King Air 350i", 312, 1800, 9, 1000, 330, 1900, "B350"], ["Pilatus PC-12 NGX", 285, 1800, 8, 800, 230, 1700, "PC12"], ["Embraer Phenom 100EV", 406, 1178, 5, 1000, 300, 2100, "E50P"],
+  ["HondaJet Elite II", 422, 1547, 6, 1100, 330, 2300, "HDJT"], ["Cessna Citation M2 Gen2", 404, 1550, 7, 1000, 330, 2200, "C25M"], ["Cessna Citation CJ3+", 416, 2040, 9, 1050, 420, 2800, "C25B"],
+  ["Cessna Citation CJ4 Gen2", 451, 2165, 9, 1100, 500, 3000, "C25C"], ["Embraer Phenom 300E", 464, 2010, 9, 1000, 540, 3100, "E55P"], ["Pilatus PC-24", 440, 2000, 8, 900, 520, 3100, "PC24"],
+  ["Learjet 75 Liberty", 465, 2080, 8, 1400, 600, 3200, "LJ75"], ["Cessna Citation XLS Gen2", 441, 2100, 9, 1050, 650, 3500, "C56X"], ["Cessna Citation Latitude", 446, 2700, 9, 1200, 700, 4200, "C680"],
+  ["Embraer Praetor 500", 466, 3340, 9, 1300, 780, 4600, "E545"], ["Embraer Praetor 600", 466, 4018, 12, 1350, 850, 5500, "E550"], ["Cessna Citation Longitude", 483, 3500, 12, 1500, 900, 5200, "C700"],
+  ["Bombardier Challenger 350", 470, 3200, 10, 1500, 900, 5800, "CL35"], ["Bombardier Challenger 650", 470, 4000, 12, 1750, 1100, 7000, "CL60"], ["Gulfstream G280", 482, 3600, 10, 1500, 950, 6000, "G280"],
+  ["Dassault Falcon 2000LXS", 470, 4000, 10, 1450, 1000, 6500, "F2TH"], ["Dassault Falcon 900LX", 470, 4750, 12, 1600, 1100, 7500, "F900"], ["Dassault Falcon 6X", 488, 5500, 14, 1700, 1250, 9500, "FA6X"],
+  ["Dassault Falcon 7X", 488, 5950, 14, 1750, 1250, 9000, "FA7X"], ["Dassault Falcon 8X", 488, 6450, 14, 1800, 1300, 9500, "FA8X"], ["Gulfstream G450", 476, 4350, 14, 1800, 1250, 8000, "GLF4"],
+  ["Gulfstream G550", 488, 6750, 16, 1800, 1350, 10000, "GLF5"], ["Gulfstream G600", 488, 6500, 16, 1700, 1350, 10500, "GA6C"], ["Gulfstream G650ER", 488, 7500, 16, 1800, 1450, 12000, "GLF6"],
+  ["Gulfstream G700", 488, 7750, 19, 1900, 1500, 13000, "GA7C"], ["Bombardier Global 6500", 488, 6600, 14, 1900, 1400, 11000, "GL5T"], ["Bombardier Global 7500", 488, 7700, 17, 1800, 1550, 14000, "GL7T"],
+  ["Airbus ACJ320neo", 450, 6000, 19, 2100, 2200, 16000, "A20N"], ["Boeing BBJ (737-700)", 450, 6000, 19, 2200, 2300, 17000, "B737"]].map(([name, kt, range, seats, rw, burn, rate, icao]) => ({name, kt, range, seats, rw, burn, rate, icao}));
+const typeOf = A => A && A.custom ? A.custom : (TYPES.find(t => t.name === (A && A.type)) || TYPES[22]);
+
+// ---------- state ----------
+const KEY = "emberAviation.v1";
+let ST = null, LOADED = false, SAVET = null;
+const fresh = () => ({v: 1, pilot: "", fleet: [], sel: null, offers: [], trips: [], set: {cur: "GBP", cs: "reg", prefix: "EMA", auto: true, freq: "normal", capital: 0, theme: "light"}, seq: 100, nextOffer: 0, lastVer: null, made: Date.now()});
+async function load() {
+  let raw = null; try { if (DESK) raw = await Neutralino.storage.getData(KEY); } catch (e) {}
+  if (!raw) { try { raw = localStorage.getItem(KEY); } catch (e) {} }
+  try { ST = Object.assign(fresh(), raw ? JSON.parse(raw) : {}); ST.set = Object.assign(fresh().set, ST.set || {}); } catch (e) { ST = fresh(); }
+  LOADED = true;
+}
+function save() { if (!LOADED) return; clearTimeout(SAVET); SAVET = setTimeout(saveNow, 300); }
+async function saveNow() { if (!LOADED) return; const raw = JSON.stringify(ST); try { localStorage.setItem(KEY, raw); } catch (e) {} if (DESK) { try { await Neutralino.storage.setData(KEY, raw); } catch (e) {} } }
+const ac = () => ST.fleet.find(a => a.id === ST.sel) || ST.fleet[0] || null;
+const byTrip = id => ST.trips.find(t => t.id === id);
+
+// ---------- money ----------
+const FX = {GBP: 1, EUR: 1.17, USD: 1.27};
+const money = (gbp, cur) => { cur = cur || ST.set.cur; return new Intl.NumberFormat("en-GB", {style: "currency", currency: cur, maximumFractionDigits: 0}).format(Math.round(gbp * FX[cur])); };
+const NA = /United States|Canada|Puerto Rico|Mexico/, ME = /UAE|United Arab Emirates|Qatar|Saudi Arabia|Kuwait|Bahrain|Oman/, EU = /United Kingdom|France|Germany|Switzerland|Italy|Spain|Portugal|Netherlands|Belgium|Austria|Ireland|Norway|Sweden|Denmark|Finland|Poland|Czech|Greece|Croatia|Monaco|Luxembourg|Iceland|Malta|Hungary|Slovakia|Slovenia|Romania|Bulgaria|Estonia|Latvia|Lithuania|Cyprus|Serbia/;
+const fuelPrice = k => { const c = (AP[k] || {}).k || ""; return NA.test(c) ? .72 : ME.test(c) ? .58 : EU.test(c) ? .95 : .88; };
+const HUBS = new Set(["EGLF", "EGLC", "EGKB", "EGGW", "LFPB", "LFMN", "LSGG", "LSZH", "KTEB", "KVNY", "KPBI", "KHPN", "LIML", "LEIB", "OMDB", "EGLL", "LFPG"]);
+const feeFor = k => { const rw = (AP[k] || {}).rw || 2000; return Math.round((rw >= 3000 ? 1100 : rw >= 2000 ? 650 : 380) * (HUBS.has(k) ? 1.6 : 1)); };
+const RANKS = [["First Officer", 0, 55], ["Captain", 150, 95], ["Senior Captain", 500, 130], ["Training Captain", 1000, 160], ["Chief Pilot", 2500, 200]];
+const flownLegs = () => ST.trips.flatMap(t => t.legs.filter(L => L.done).map(L => ({...L, trip: t})));
+const totalHours = () => flownLegs().reduce((a, L) => a + (L.act || L.blk), 0) / 60;
+const rankOf = h => { h = h == null ? totalHours() : h; let r = RANKS[0]; RANKS.forEach(x => { if (h >= x[1]) r = x; }); return r; };
+
+// ---------- clients and destinations ----------
+const FN = ["James", "Olivia", "Henry", "Sophia", "Alexander", "Charlotte", "Lucas", "Amelia", "Daniel", "Isabella", "Marcus", "Elena", "Rafael", "Chloé", "Kenji", "Aisha", "Matteo", "Ingrid", "Omar", "Priya", "Sebastian", "Natalia", "Tomás", "Freya", "Hugo", "Leila", "Nikolai", "Grace", "Andrés", "Mei"];
+const SN = ["Ashworth", "Delacroix", "Hartmann", "Rossi", "Lindqvist", "Al-Farsi", "Okafor", "Castellanos", "Whitmore", "Nakamura", "Van der Berg", "Beaumont", "Fitzgerald", "Moreau", "Schneider", "Kapoor", "Sullivan", "Ivanova", "Laurent", "Montague", "Brennan", "Esposito", "Wainwright", "Haddad", "Novak"];
+const CO = ["Halden Capital", "Northgate Holdings", "Aurelia Partners", "Brightwater Energy", "Meridian Pharma", "Kestrel Ventures", "Solent Shipping", "Atlas Mining Group", "Corvid Media", "Larkspur Hotels", "Thorne & Vale LLP", "Pinnacle Motorsport", "Hollis Architects", "Orion Biotech", "Saltire Distilleries", "Ravel Fashion House", "Blackrock Ridge Estates", "Vantage Logistics", "Elysian Wealth", "Tidewater Yachts"];
+const PURPOSE = {
+  business: ["a board meeting", "an investor roadshow", "contract signing", "a site visit", "a product launch", "a conference keynote", "due diligence meetings"],
+  leisure: ["a family holiday", "a long weekend away", "a birthday celebration", "a wedding", "an anniversary trip", "a villa stay"],
+  ski: ["a ski week in the Alps", "a family ski holiday", "a heli-ski trip"], beach: ["a summer villa holiday", "a yacht pick-up", "a week on the coast"],
+  event: ["the Monaco Grand Prix", "a Champions League final", "Wimbledon", "fashion week", "an art fair", "a film premiere", "a golf major", "a concert tour"]};
+const REQ = ["sushi platter and champagne on board", "vegan catering", "a small dog travelling in the cabin", "two sets of golf clubs", "skis and boot bags", "extra baggage: eight suitcases", "a birthday cake for the flight", "quiet cabin: the client wants to sleep", "Wi-Fi for a video call en route", "a fast turnaround: wheels up within 20 minutes of arrival", "a hot breakfast", "children's car seats at the destination"];
+const DEST = {
+  business: ["EGLF", "EGLC", "EGKB", "LFPB", "LSGG", "LSZH", "EDDM", "EDDF", "EHAM", "EBBR", "LIML", "LIRA", "LEMD", "LEBL", "EIDW", "EKCH", "ESSA", "ENGM", "LOWW", "LKPR", "EPWA", "LTFM", "OMDB", "OTHH", "OERK", "KTEB", "KHPN", "KBED", "KVNY", "KIAD", "KDAL", "KSJC", "CYYZ", "CYUL", "VHHH", "WSSS", "RJTT", "YSSY", "FAOR", "HKJK", "VABB", "EGPH", "EGCC"],
+  leisure: ["LFMN", "LEPA", "LEIB", "LEMG", "LPFR", "LGAV", "LGMK", "LGSR", "LIEO", "LIRN", "LFKJ", "LFTH", "LDDU", "GMMX", "HECA", "OMDB", "KPBI", "KMIA", "MMUN", "MYNN", "TBPB", "TNCM", "LCLK", "LPMA", "GCTS"],
+  ski: ["LSGS", "LFLB", "LOWI", "LSZS", "LOWS", "LFLS", "LSGG", "LIMJ", "KASE", "KEGE", "KJAC", "KSUN", "CYYC"], beach: ["LFMN", "LEIB", "LEPA", "LGMK", "LGSR", "LIEO", "LFKJ", "LFTH", "LPFR", "LDSP", "LCPH", "MYNN", "TBPB", "MMSD"],
+  event: ["LFMN", "LEBL", "EGLF", "LFPB", "LIML", "LSZH", "OMDB", "KLAS", "KVNY", "KTEB", "EDDM"]};
+function clientMake(A) {
+  const T = typeOf(A), mo = new Date().getMonth(), ski = mo >= 11 || mo <= 3, summer = mo >= 4 && mo <= 8;
+  const kind = wpick(["business", "leisure", "ski", "beach", "event"], [40, 25, ski ? 18 : 2, summer ? 18 : 3, 8]);
+  const corp = kind === "business" || (kind === "event" && Math.random() < .5), name = `${pick(["Mr", "Ms", "Mrs", "Dr"])} ${pick(FN)} ${pick(SN)}`;
+  return {kind, name, company: corp ? pick(CO) : null, purpose: pick(PURPOSE[kind]), pax: Math.max(1, Math.min(T.seats, 1 + R(Math.min(T.seats, kind === "business" ? 5 : 8)))), req: Math.random() < .6 ? pick(REQ) : null, vip: Math.random() < .15};
+}
+const okApt = (k, T) => AP[k] && AP[k].la != null && (AP[k].rw || 0) >= T.rw;
+function destFor(from, T, kind, exclude) {
+  const max = T.range * .9, ok = k => k !== from && !(exclude || []).includes(k) && okApt(k, T) && (d => d >= 120 && d <= max)(nm(from, k));
+  const pref = (DEST[kind] || DEST.business).filter(ok); if (pref.length && Math.random() < .8) return pick(pref);
+  const all = [...new Set(Object.values(DEST).flat())].filter(ok); if (all.length && Math.random() < .6) return pick(all);
+  const any = Object.keys(AP).filter(k => ok(k) && (AP[k].rw || 0) >= 1800); return any.length ? pick(any) : null;
+}
+
+// ---------- trips ----------
+const blockMin = (a, b, T) => Math.round((nm(a, b) / T.kt * 60 + 22) / 5) * 5;
+function nextCS(A, n) { if (ST.set.cs === "reg") return Array(n).fill(A.reg.replace(/-/g, "")); const s0 = ST.seq = (ST.seq || 100) + n; return Array.from({length: n}, (_, i) => `${(ST.set.prefix || "EMA").toUpperCase()}${s0 - n + i + 1}`); }
+function makeTrip(A, when) {
+  const T = typeOf(A), from = A.loc || A.base; if (!AP[from]) return null; const C = clientMake(A);
+  // where the client boards: usually where the aircraft is, sometimes a nearby airport (a positioning leg first)
+  let pick0 = from; if (Math.random() < .25) { const near = Object.keys(AP).filter(k => k !== from && okApt(k, T) && (d => d >= 40 && d <= 250)(nm(from, k)) && (AP[k].rw || 0) >= 1800); if (near.length) pick0 = pick(near); }
+  const d1 = destFor(pick0, T, C.kind); if (!d1) return null;
+  const shape = wpick(["one", "return", "tour"], [45, 38, 17]); const stops = [pick0, d1];
+  if (shape === "return") stops.push(pick0); if (shape === "tour") { const d2 = destFor(d1, T, Math.random() < .5 ? C.kind : "business", stops); if (d2) stops.push(d2); }
+  const t0 = dayTime(Math.round(((when || Date.now()) + (2 + R(46)) * 3600000) / 900000) * 900000, pick0), legs = []; let t = t0;
+  if (pick0 !== from) { const blk = blockMin(from, pick0, T); legs.push({a: from, b: pick0, dep: t - (blk + 60) * 60000, blk, pax: 0, pos: true}); }
+  for (let i = 0; i < stops.length - 1; i++) { const blk = blockMin(stops[i], stops[i + 1], T); legs.push({a: stops[i], b: stops[i + 1], dep: t, blk, pax: C.pax}); t += blk * 60000; if (i < stops.length - 2) { t += (shape === "return" ? (1 + R(5)) * 864e5 - blk * 60000 + R(8) * 3600000 : (3 + R(30)) * 3600000); t = dayTime(Math.max(t, legs[legs.length - 1].dep + (blk + 90) * 60000), stops[i + 1]); } }
+  legs.forEach(L => { L.d = Math.round(nm(L.a, L.b)); L.fuel = Math.round((L.blk / 60) * T.burn * 1.08 + T.burn * .75); }); const cs = nextCS(A, legs.length); legs.forEach((L, i) => L.cs = cs[i]);
+  if (legs.some(L => L.d > T.range * .95)) return null;
+  const occ = legs.filter(L => !L.pos).reduce((a, L) => a + L.blk, 0) / 60, pos = legs.filter(L => L.pos).reduce((a, L) => a + L.blk, 0) / 60, nights = nightsOf(legs);
+  const quote = Math.round((occ * T.rate + pos * T.rate * .5 + nights * 1500 + legs.length * 250) * (C.vip ? 1.15 : 1) / 50) * 50;
+  return {id: Date.now() + R(1e5), ac: A.id, reg: A.reg, type: T.name, client: C, shape, legs, quote, made: Date.now(), expires: Date.now() + 3 * 3600000, status: "offer"};
+}
+// clients fly between 07:00 and 21:59 local time at the airport they leave from
+const hourIn = (t, k) => { try { return +new Intl.DateTimeFormat("en-GB", {hour: "2-digit", hourCycle: "h23", timeZone: tzOf(k)}).format(t); } catch (e) { return new Date(t).getUTCHours(); } };
+function dayTime(t, k) { for (let i = 0; i < 24 && (hourIn(t, k) < 7 || hourIn(t, k) > 21); i++) t += 3600000; return t; }
+function nightsOf(legs) { let n = 0; for (let i = 0; i < legs.length - 1; i++) { const gap = legs[i + 1].dep - (legs[i].dep + legs[i].blk * 60000); if (gap > 8 * 3600000) n += Math.ceil(gap / 864e5); } return n; }
+function estCosts(trip) { const A = ST.fleet.find(a => a.id === trip.ac), T = typeOf(A), legs = trip.legs, mins = legs.reduce((a, L) => a + (L.act || L.blk), 0);
+  const fuel = legs.reduce((a, L) => a + (L.fuelUsed || L.fuel) * fuelPrice(L.a), 0), fees = legs.reduce((a, L) => a + feeFor(L.b), 0), nights = nightsOf(legs), crew = nights * 450, cat = legs.reduce((a, L) => a + L.pax * 35, 0), mx = mins / 60 * T.rate * .5;   // maintenance, lease and insurance: about half the hourly charter rate
+  return {fuel: Math.round(fuel), fees, crew, cat, mx: Math.round(mx), total: Math.round(fuel + fees + crew + cat + mx), nights, hours: mins / 60}; }
+function pilotPay(trip) { const c = estCosts(trip), r = rankOf(); return Math.round(c.hours * r[2] + c.nights * 85 + (trip.rating >= 4.6 ? 250 : 0)); }
+function genOffers(n, A) { A = A || ac(); if (!A) return 0; let k = 0; for (let i = 0; i < n * 4 && k < n; i++) { const t = makeTrip(A); if (t) { ST.offers.unshift(t); k++; } } ST.offers = ST.offers.slice(0, 12); save(); return k; }
+
+// ---------- actions ----------
+function accept(id) { const o = ST.offers.find(x => x.id === id); if (!o) return; ST.offers = ST.offers.filter(x => x.id !== id); o.status = "booked"; o.booked = Date.now(); ST.trips.push(o); save(); toast(`Booked: ${o.client.name}, ${o.legs.map(L => L.a).concat(o.legs[o.legs.length - 1].b).join(" – ")}.`); show("trips"); }
+function decline(id) { ST.offers = ST.offers.filter(x => x.id !== id); save(); render(); }
+function legFlown(tid, i, act, fpm, fuelUsed, note) { const t = byTrip(tid); if (!t) return; const L = t.legs[i]; L.done = Date.now(); L.act = act || L.blk; if (fpm) L.fpm = fpm; if (fuelUsed) L.fuelUsed = fuelUsed; if (note) L.note = note; t.status = "flying";
+  const A = ST.fleet.find(a => a.id === t.ac); if (A) { A.loc = L.b; A.hours = (A.hours || 0) + L.act / 60; A.cycles = (A.cycles || 0) + 1; } save(); render(); }
+function completeTrip(tid) { const t = byTrip(tid); if (!t || t.legs.some(L => !L.done)) return; const late = t.legs.some(L => L.act > L.blk * 1.15), fp = t.legs.filter(L => L.fpm).map(L => Math.abs(L.fpm));
+  let r = 4.5 + (Math.random() - .5) * .4; fp.forEach(f => { r += f < 120 ? .25 : f < 250 ? .08 : f < 400 ? -.2 : -.6; }); if (late) r -= .3; if (t.client.vip) r -= .1; t.rating = Math.max(1, Math.min(5, Math.round(r * 2) / 2));
+  t.costs = estCosts(t); t.revenue = t.quote; t.profit = t.revenue - t.costs.total; t.pay = pilotPay(t); t.status = "done"; t.doneAt = Date.now(); save();
+  toast(`Trip complete: ${money(t.revenue)} revenue, ${money(t.profit)} profit, ${money(t.pay)} for you. ${t.client.name} rated it ${t.rating}/5.`); checkAch(); render(); }
+function cancelTrip(tid) { const t = byTrip(tid); if (!t) return; if (t.legs.some(L => L.done)) { toast("Legs have been flown: complete the trip instead."); return; } t.status = "cancelled"; t.revenue = 0; t.costs = {total: Math.round(t.quote * .1)}; t.profit = -t.costs.total; t.pay = 0; t.doneAt = Date.now(); save(); toast(`Trip cancelled: ${money(t.costs.total)} cancellation cost to the company.`); render(); }
+function ferry(A, to, why) { const T = typeOf(A), from = A.loc || A.base; if (!AP[to] || to === from) return toast("Choose a different airport."); if (nm(from, to) > T.range * .95) return toast(`Too far for a ${T.name} in one leg.`); const blk = blockMin(from, to, T);
+  const L = {a: from, b: to, dep: Math.round((Date.now() + 3600000) / 900000) * 900000, blk, pax: 0, pos: true, d: Math.round(nm(from, to)), fuel: Math.round(blk / 60 * T.burn * 1.08 + T.burn * .75), cs: nextCS(A, 1)[0]};
+  ST.trips.push({id: Date.now(), ac: A.id, reg: A.reg, type: T.name, client: {kind: "ferry", name: "Ember Aviation", company: null, purpose: why || "a positioning flight", pax: 0}, shape: "ferry", legs: [L], quote: 0, made: Date.now(), status: "booked", ferry: true}); save(); show("trips"); }
+
+// ---------- achievements ----------
+const ACH = [["First charter", s => s.trips >= 1, "Complete your first trip"], ["Ten trips", s => s.trips >= 10, "Complete 10 trips"], ["Fifty trips", s => s.trips >= 50, "Complete 50 trips"], ["100 hours", s => s.hours >= 100, "Log 100 hours"], ["500 hours", s => s.hours >= 500, "Log 500 hours"],
+  ["Globetrotter", s => s.countries >= 10, "Land in 10 countries"], ["Airport collector", s => s.apts >= 50, "Land at 50 airports"], ["Ocean crossing", s => s.long >= 1, "Fly a leg over 3,000 nm"], ["Butter", s => s.butter >= 1, "Log a landing under 60 fpm"], ["Five stars", s => s.five >= 5, "Get five 5-star ratings"],
+  ["First million", s => s.rev >= 1e6, "Bring in £1,000,000 of charter revenue"], ["Fleet owner", s => s.fleet >= 3, "Run three aircraft"]];
+function careerStats() { const L = flownLegs(), done = ST.trips.filter(t => t.status === "done" && !t.ferry);
+  return {trips: done.length, hours: totalHours(), apts: new Set(L.map(x => x.b)).size, countries: new Set(L.map(x => (AP[x.b] || {}).k)).size, long: L.filter(x => x.d >= 3000).length, butter: L.filter(x => x.fpm && Math.abs(x.fpm) < 60).length, five: done.filter(t => t.rating >= 5).length,
+    rev: done.reduce((a, t) => a + (t.revenue || 0), 0), fleet: ST.fleet.length, nm: L.reduce((a, x) => a + (x.d || 0), 0), pay: ST.trips.reduce((a, t) => a + (t.pay || 0), 0)}; }
+function checkAch() { const s = careerStats(); ST.ach = ST.ach || {}; ACH.forEach(([n, f]) => { if (!ST.ach[n] && f(s)) { ST.ach[n] = Date.now(); toast(`Achievement: ${n}`); } }); save(); }
+
+// ---------- UI ----------
+const PAGES = [["dash", "Dashboard"], ["req", "Requests"], ["trips", "Trips"], ["fleet", "Fleet"], ["log", "Logbook"], ["fin", "Money"], ["car", "Career"], ["set", "Settings"]];
+let PAGE = "dash";
+function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 4200); }
+function notify(title, body) { if (DESK) Neutralino.os.showNotification(title, body).catch(() => {}); }
+function show(p) { PAGE = p; render(); }
+function navHTML() { const live = ST.trips.filter(t => ["booked", "flying"].includes(t.status)).length; return PAGES.map(([k, n]) => `<button class="${k === PAGE ? "on" : ""}" data-nav="${k}"><span>${n}</span>${k === "req" && ST.offers.length ? `<b class="n">${ST.offers.length}</b>` : k === "trips" && live ? `<b class="n">${live}</b>` : ""}</button>`).join(""); }
+function render() {
+  if (!LOADED) return; document.documentElement.dataset.theme = ST.set.theme === "dark" ? "dark" : "light";
+  $("nav").innerHTML = navHTML(); const s = careerStats(), rk = rankOf(s.hours);
+  $("me").innerHTML = `<b>${esc(ST.pilot || "Pilot")}</b><small>${rk[0]} · ${s.hours.toFixed(1)} h</small><small>Earned ${money(s.pay)}</small>`;
+  $("acSel").innerHTML = ST.fleet.map(a => `<option value="${a.id}"${a.id === (ac() || {}).id ? " selected" : ""}>${esc(a.reg)} · ${esc(typeOf(a).name)} · at ${esc(a.loc || a.base)}</option>`).join("") || `<option>No aircraft yet</option>`;
+  $("findBtn").disabled = !ac();
+  $("title").textContent = PAGES.find(p => p[0] === PAGE)[1];
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === `pane-${PAGE}`));
+  ({dash: rDash, req: rReq, trips: rTrips, fleet: rFleet, log: rLog, fin: rFin, car: rCar, set: rSet})[PAGE]();
+}
+const routeHTML = legs => `<div class="route">${[legs[0].a, ...legs.map(L => L.b)].map((k, i) => `${i ? "<i></i>" : ""}<span title="${esc(where(k))}">${k}</span>`).join("")}</div>`;
+function legsTable(t, live) {
+  return `<div class="scroll"><table><thead><tr><th>Flight</th><th>From</th><th>To</th><th>Departs (local)</th><th class="n">Block</th><th class="n">Distance</th><th class="n">Pax</th><th class="n">Fuel</th>${live ? "<th></th>" : ""}</tr></thead><tbody>${t.legs.map((L, i) => `<tr>
+    <td><b>${esc(L.cs)}</b>${L.pos ? `<div class="why">positioning</div>` : ""}</td><td><b>${L.a}</b><div class="why">${esc(where(L.a))}</div></td><td><b>${L.b}</b><div class="why">${esc(where(L.b))}</div></td>
+    <td>${dLocal(L.dep, tzOf(L.a))} ${tLocal(L.dep, tzOf(L.a))}<div class="why">arrives ${tLocal(L.dep + L.blk * 60000, tzOf(L.b))} local</div></td><td class="n">${hm(L.act || L.blk)}${L.act ? `<div class="why">planned ${hm(L.blk)}</div>` : ""}</td><td class="n">${fmtN(L.d)} nm</td><td class="n">${L.pax}</td><td class="n">${fmtN(L.fuel)} kg</td>
+    ${live ? `<td class="n">${L.done ? `<span class="chip ok">Flown${L.fpm ? ` · ${L.fpm} fpm` : ""}</span>` : (i === 0 || t.legs[i - 1].done) ? `<button class="ghost" data-sb="${t.id}:${i}">SimBrief</button> <button data-flown="${t.id}:${i}">Mark flown</button>` : `<span class="why">after ${esc(t.legs[i - 1].cs)}</span>`}</td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+}
+function clientLine(t) { const C = t.client; return `${esc(C.name)}${C.company ? ` · ${esc(C.company)}` : ""} · ${C.pax} passenger${C.pax === 1 ? "" : "s"} · ${esc(C.purpose)}${C.vip ? ` <span class="chip gold">VIP</span>` : ""}`; }
+function offerHTML(o) { const c = estCosts(o), A = ST.fleet.find(a => a.id === o.ac);
+  return `<div class="offer"><div class="row"><span class="chip navy">${esc(o.reg)}</span><span class="chip">${{one: "One way", return: "Return", tour: "Multi-stop", ferry: "Ferry"}[o.shape]}</span><span class="why">${clientLine(o)}</span><span class="sp"></span><b style="font-family:Barlow;font-size:20px">${money(o.quote)}</b></div>
+    <div style="margin:10px 0">${routeHTML(o.legs)}</div>${o.client.req ? `<p class="why" style="margin:0 0 8px">Request: ${esc(o.client.req)}</p>` : ""}${legsTable(o)}
+    <div class="row" style="margin-top:10px"><span class="why">About ${hm(c.hours * 60)} flying · ${c.nights} night${c.nights === 1 ? "" : "s"} away · estimated profit <b>${money(o.quote - c.total)}</b> · your pay about <b>${money(c.hours * rankOf()[2] + c.nights * 85)}</b> · ${A && A.loc !== o.legs[0].a ? "" : ""}respond within ${Math.max(0, Math.round((o.expires - Date.now()) / 60000))} min</span><span class="sp"></span><button class="ghost" data-decline="${o.id}">Decline</button><button class="gold" data-accept="${o.id}">Accept</button></div></div>`; }
+function rDash() {
+  const A = ac(), s = careerStats(), rk = rankOf(s.hours), nx = RANKS[RANKS.indexOf(rk) + 1], live = ST.trips.filter(t => ["booked", "flying"].includes(t.status)), mk = new Date().toISOString().slice(0, 7), month = ST.trips.filter(t => t.doneAt && new Date(t.doneAt).toISOString().slice(0, 7) === mk);
+  $("pane-dash").innerHTML = !A ? `<div class="card"><h2>Welcome to Ember Aviation</h2><p>Add your first aircraft to start taking charters: any registration, any type, any home base.</p><button class="gold" data-addac>Add an aircraft</button></div>` : `
+    <div class="grid g4">${[["Trips completed", fmtN(s.trips)], ["Hours", s.hours.toFixed(1)], ["Your earnings", money(s.pay)], ["Company profit this month", money(month.reduce((a, t) => a + (t.profit || 0), 0))]].map(([k, v]) => `<div class="card stat"><small>${k}</small><b>${v}</b></div>`).join("")}</div>
+    <div class="grid g2"><div class="card"><h2>${esc(A.reg)} · ${esc(typeOf(A).name)}</h2><p class="why">Home base ${esc(A.base)} (${esc(where(A.base))}) · now at <b>${esc(A.loc || A.base)}</b> (${esc(where(A.loc || A.base))}) · ${(A.hours || 0).toFixed(1)} h · ${A.cycles || 0} landings</p>
+      <div class="row"><button class="gold" data-find>Find requests</button>${(A.loc || A.base) !== A.base ? `<button class="ghost" data-home="${A.id}">Fly home to ${esc(A.base)}</button>` : ""}<button class="ghost" data-ferry="${A.id}">Ferry flight</button></div></div>
+      <div class="card"><h2>${esc(rk[0])}</h2><p class="why">${s.hours.toFixed(1)} hours${nx ? ` · ${(nx[1] - s.hours).toFixed(1)} h to ${nx[0]}` : " · top rank"} · paid ${money(rk[2])} per block hour</p>${nx ? `<div class="bar"><i style="width:${Math.min(100, (s.hours - rk[1]) / (nx[1] - rk[1]) * 100)}%"></i></div>` : ""}</div></div>
+    <div class="card"><h2>Next up</h2>${live.length ? live.map(t => { const i = t.legs.findIndex(L => !L.done), L = t.legs[i]; return `<div class="row" style="margin-bottom:8px"><span class="chip navy">${esc(t.reg)}</span><b>${esc(L.cs)} ${L.a} → ${L.b}</b><span class="why">${dLocal(L.dep, tzOf(L.a))} ${tLocal(L.dep, tzOf(L.a))} local · ${esc(t.client.name)}</span><span class="sp"></span><button class="ghost" data-nav="trips">Open</button></div>`; }).join("") : `<p class="why">Nothing booked. ${ST.offers.length ? `${ST.offers.length} request${ST.offers.length === 1 ? "" : "s"} waiting.` : "Press Find requests."}</p>`}</div>`;
+}
+function rReq() { const own = ST.offers.filter(o => ST.fleet.some(a => a.id === o.ac)); $("pane-req").innerHTML = `<div class="card"><div class="row"><h2>Charter requests</h2><span class="sp"></span><span class="why">${ST.set.auto ? "New requests arrive while the app is open." : "Automatic requests are off (Settings)."}</span><button class="gold" data-find>Find requests</button></div></div>${own.length ? own.map(offerHTML).join("") : `<div class="card"><p class="why">No requests right now.</p></div>`}`; }
+function rTrips() { const live = ST.trips.filter(t => ["booked", "flying"].includes(t.status)), past = ST.trips.filter(t => ["done", "cancelled"].includes(t.status)).slice(-8).reverse();
+  $("pane-trips").innerHTML = (live.length ? live.map(t => { const all = t.legs.every(L => L.done); return `<div class="card"><div class="row"><span class="chip navy">${esc(t.reg)}</span><span class="chip ${t.status === "flying" ? "gold" : ""}">${t.status === "flying" ? "In progress" : "Booked"}</span><span class="why">${t.ferry ? "Ferry flight" : clientLine(t)}</span><span class="sp"></span>${t.ferry ? "" : `<b>${money(t.quote)}</b>`}</div>
+      <div style="margin:10px 0">${routeHTML(t.legs)}</div>${t.client.req ? `<p class="why">Request: ${esc(t.client.req)}</p>` : ""}${legsTable(t, true)}
+      <div class="row" style="margin-top:10px"><span class="sp"></span>${t.legs.some(L => L.done) ? "" : `<button class="red" data-cancel="${t.id}">Cancel trip</button>`}<button class="gold" data-complete="${t.id}" ${all ? "" : "disabled"}>Complete trip</button></div></div>`; }).join("") : `<div class="card"><p class="why">No trips booked. Accept a request to start flying.</p></div>`)
+    + (past.length ? `<div class="card"><h2>Recent trips</h2><table><thead><tr><th>Completed</th><th>Aircraft</th><th>Route</th><th>Client</th><th class="n">Revenue</th><th class="n">Profit</th><th class="n">Your pay</th><th class="n">Rating</th></tr></thead><tbody>${past.map(t => `<tr><td>${dLocal(t.doneAt, "Europe/London")}</td><td>${esc(t.reg)}</td><td>${[t.legs[0].a, ...t.legs.map(L => L.b)].join("–")}</td><td>${t.ferry ? "Ferry" : esc(t.client.name)}${t.status === "cancelled" ? ` <span class="chip red">Cancelled</span>` : ""}</td><td class="n">${money(t.revenue || 0)}</td><td class="n ${t.profit < 0 ? "bad" : ""}">${money(t.profit || 0)}</td><td class="n">${money(t.pay || 0)}</td><td class="n">${t.rating ? `<span class="stars">${"★".repeat(Math.round(t.rating))}</span> ${t.rating}` : "–"}</td></tr>`).join("")}</tbody></table></div>` : ""); }
+function rFleet() { $("pane-fleet").innerHTML = `<div class="card"><div class="row"><h2>Your fleet</h2><span class="sp"></span><button class="gold" data-addac>Add an aircraft</button></div><p class="why">Any registration, any type, any home base. Requests start from where each aircraft is now.</p>
+  <div class="grid g3">${ST.fleet.map(A => { const T = typeOf(A), tr = ST.trips.filter(t => t.ac === A.id && t.status === "done"); return `<div class="ac ${A.id === (ac() || {}).id ? "on" : ""}" data-sel="${A.id}"><div class="row"><b style="font-family:Barlow;font-size:20px">${esc(A.reg)}</b><span class="sp"></span><span class="chip">${esc(T.icao || "")}</span></div><div class="why">${esc(T.name)}${A.nick ? ` · ${esc(A.nick)}` : ""}</div>
+    <p style="margin:8px 0 4px">Base <b>${esc(A.base)}</b> · now at <b>${esc(A.loc || A.base)}</b></p><p class="why" style="margin:0">${(A.hours || 0).toFixed(1)} h · ${A.cycles || 0} landings · ${tr.length} trips · profit ${money(tr.reduce((a, t) => a + (t.profit || 0), 0))}</p>
+    <p class="why" style="margin:4px 0 8px">${T.kt} kt · ${fmtN(T.range)} nm · ${T.seats} seats · ${fmtN(T.rw)} m runway · ${money(T.rate)}/h</p><div class="row"><button class="ghost" data-editac="${A.id}">Edit</button>${(A.loc || A.base) !== A.base ? `<button class="ghost" data-home="${A.id}">Fly home</button>` : ""}<button class="ghost" data-ferry="${A.id}">Ferry</button></div></div>`; }).join("") || `<p class="why">No aircraft yet.</p>`}</div></div>`; }
+function rLog() { const L = flownLegs().sort((a, b) => b.done - a.done);
+  $("pane-log").innerHTML = `<div class="card"><div class="row"><h2>Logbook</h2><span class="sp"></span><span class="why">${L.length} legs · ${totalHours().toFixed(1)} h</span><button class="ghost" data-csv>Export CSV</button></div><div class="scroll"><table><thead><tr><th>Date</th><th>Flight</th><th>Aircraft</th><th>Route</th><th class="n">Block</th><th class="n">Distance</th><th class="n">Landing</th><th class="n">Pax</th><th>Client</th></tr></thead><tbody>${L.map(x => `<tr><td>${new Date(x.done).toLocaleDateString("en-GB")}</td><td>${esc(x.cs)}</td><td>${esc(x.trip.reg)}<div class="why">${esc(x.trip.type)}</div></td><td><b>${x.a}–${x.b}</b>${x.note ? `<div class="why">${esc(x.note)}</div>` : ""}</td><td class="n">${hm(x.act || x.blk)}</td><td class="n">${fmtN(x.d)} nm</td><td class="n">${x.fpm ? `${x.fpm} fpm` : "–"}</td><td class="n">${x.pax}</td><td>${x.pos ? "Positioning" : esc(x.trip.client.name)}</td></tr>`).join("") || `<tr><td colspan="9" class="why">No flights logged yet.</td></tr>`}</tbody></table></div></div>`; }
+function monthRows() { const M = {}; ST.trips.filter(t => t.doneAt && ["done", "cancelled"].includes(t.status)).forEach(t => { const k = new Date(t.doneAt).toISOString().slice(0, 7), m = M[k] = M[k] || {k, rev: 0, cost: 0, fuel: 0, fees: 0, crew: 0, other: 0, pay: 0, trips: 0, hrs: 0}; m.rev += t.revenue || 0; m.cost += (t.costs || {}).total || 0; m.fuel += (t.costs || {}).fuel || 0; m.fees += (t.costs || {}).fees || 0; m.crew += (t.costs || {}).crew || 0; m.other += ((t.costs || {}).cat || 0) + ((t.costs || {}).mx || 0); m.pay += t.pay || 0; m.trips++; m.hrs += (t.costs || {}).hours || 0; }); return Object.values(M).sort((a, b) => b.k.localeCompare(a.k)); }
+function rFin() { const rows = monthRows(), all = rows.reduce((t, m) => ({rev: t.rev + m.rev, cost: t.cost + m.cost, pay: t.pay + m.pay}), {rev: 0, cost: 0, pay: 0}), bal = (+ST.set.capital || 0) + all.rev - all.cost - all.pay, last = rows.slice(0, 6).reverse(), mx = Math.max(1, ...last.map(m => Math.max(m.rev, m.cost + m.pay)));
+  const bars = last.length ? `<svg viewBox="0 0 ${last.length * 90} 170" style="width:100%;max-width:${last.length * 120}px;height:190px">${last.map((m, i) => { const h1 = m.rev / mx * 130, h2 = (m.cost + m.pay) / mx * 130; return `<rect x="${i * 90 + 14}" y="${140 - h1}" width="26" height="${h1}" rx="4" fill="#B08A45"></rect><rect x="${i * 90 + 44}" y="${140 - h2}" width="26" height="${h2}" rx="4" fill="#141E3C"></rect><text x="${i * 90 + 42}" y="160" font-size="11" text-anchor="middle" fill="currentColor">${new Date(m.k + "-01").toLocaleDateString("en-GB", {month: "short", year: "2-digit"})}</text>`; }).join("")}</svg><p class="why"><span style="color:#B08A45">■</span> revenue <span style="color:#141E3C">■</span> costs and pilot pay</p>` : "";
+  const byAc = ST.fleet.map(A => { const T = ST.trips.filter(t => t.ac === A.id && t.doneAt); return {A, rev: T.reduce((a, t) => a + (t.revenue || 0), 0), prof: T.reduce((a, t) => a + (t.profit || 0), 0), n: T.length}; });
+  $("pane-fin").innerHTML = `<div class="grid g4">${[["Company balance", money(bal)], ["Revenue (all time)", money(all.rev)], ["Company profit (all time)", money(all.rev - all.cost)], ["Your earnings (all time)", money(all.pay)]].map(([k, v]) => `<div class="card stat"><small>${k}</small><b>${v}</b></div>`).join("")}</div>
+    <div class="card"><h2>Last six months</h2>${bars || `<p class="why">Complete a trip to see the money.</p>`}</div>
+    <div class="card"><h2>By month</h2><div class="scroll"><table><thead><tr><th>Month</th><th class="n">Trips</th><th class="n">Hours</th><th class="n">Revenue</th><th class="n">Fuel</th><th class="n">Fees</th><th class="n">Crew nights</th><th class="n">Catering, maintenance, lease and insurance</th><th class="n">Profit</th><th class="n">Your pay</th></tr></thead><tbody>${rows.map(m => `<tr><td>${new Date(m.k + "-01").toLocaleDateString("en-GB", {month: "long", year: "numeric"})}</td><td class="n">${m.trips}</td><td class="n">${m.hrs.toFixed(1)}</td><td class="n">${money(m.rev)}</td><td class="n">${money(m.fuel)}</td><td class="n">${money(m.fees)}</td><td class="n">${money(m.crew)}</td><td class="n">${money(m.other)}</td><td class="n ${m.rev - m.cost < 0 ? "bad" : ""}">${money(m.rev - m.cost)}</td><td class="n">${money(m.pay)}</td></tr>`).join("") || `<tr><td colspan="10" class="why">Nothing yet.</td></tr>`}</tbody></table></div></div>
+    <div class="card"><h2>By aircraft</h2><table><thead><tr><th>Aircraft</th><th class="n">Trips</th><th class="n">Revenue</th><th class="n">Profit</th></tr></thead><tbody>${byAc.map(x => `<tr><td><b>${esc(x.A.reg)}</b> <span class="why">${esc(typeOf(x.A).name)}</span></td><td class="n">${x.n}</td><td class="n">${money(x.rev)}</td><td class="n">${money(x.prof)}</td></tr>`).join("")}</tbody></table>
+    <p class="why">Revenue is the charter price. Costs are fuel (by region), landing and handling fees, crew hotels for nights away, catering, and maintenance, lease and insurance (about half the hourly charter rate). Your pay is per block hour by rank, plus £85 a night away and a £250 bonus for a 4.6-star trip or better.</p></div>`; }
+let MAP = null;
+function rCar() { const s = careerStats(), rk = rankOf(s.hours), nx = RANKS[RANKS.indexOf(rk) + 1];
+  $("pane-car").innerHTML = `<div class="grid g4">${[["Rank", rk[0]], ["Hours", s.hours.toFixed(1)], ["Trips", fmtN(s.trips)], ["Distance", `${fmtN(s.nm)} nm`], ["Airports", s.apts], ["Countries", s.countries], ["Your earnings", money(s.pay)], ["Average rating", (() => { const r = ST.trips.filter(t => t.rating); return r.length ? (r.reduce((a, t) => a + t.rating, 0) / r.length).toFixed(2) : "–"; })()]].map(([k, v]) => `<div class="card stat"><small>${k}</small><b>${v}</b></div>`).join("")}</div>
+    <div class="grid g2"><div class="card"><h2>Ranks</h2>${RANKS.map(r => `<div class="ach ${s.hours >= r[1] ? "" : "off"}"><b>${r[0]}</b><span class="why">${r[1]} h · ${money(r[2])} per block hour</span></div>`).join("")}${nx ? `<p class="why">${(nx[1] - s.hours).toFixed(1)} h to ${nx[0]}.</p>` : ""}</div>
+    <div class="card"><h2>Achievements</h2>${ACH.map(([n, , d]) => `<div class="ach ${ST.ach && ST.ach[n] ? "" : "off"}"><b>${ST.ach && ST.ach[n] ? "★" : "☆"} ${n}</b><span class="why">${d}${ST.ach && ST.ach[n] ? ` · ${new Date(ST.ach[n]).toLocaleDateString("en-GB")}` : ""}</span></div>`).join("")}</div></div>
+    <div class="card"><h2>Route map</h2><div id="map"></div></div>`;
+  setTimeout(drawMap, 30); }
+function drawMap() { const el = $("map"); if (!el || typeof L === "undefined") return; if (MAP) { MAP.remove(); MAP = null; }
+  MAP = L.map(el, {worldCopyJump: true}).setView([50, 0], 3); let fails = 0; const esri = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {maxZoom: 16, attribution: "Esri"});
+  esri.on("tileerror", () => { if (++fails === 4) { MAP.removeLayer(esri); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18, attribution: "© OpenStreetMap"}).addTo(MAP); } }); esri.addTo(MAP);
+  const legs = flownLegs(), pts = []; legs.forEach(x => { const a = AP[x.a], b = AP[x.b]; if (!a || !b) return; L.polyline([[a.la, a.lo], [b.la, b.lo]], {color: "#B08A45", weight: 2, opacity: .8}).addTo(MAP); pts.push([a.la, a.lo], [b.la, b.lo]); });
+  [...new Set(legs.flatMap(x => [x.a, x.b]))].forEach(k => { const a = AP[k]; if (a) L.circleMarker([a.la, a.lo], {radius: 4, color: "#141E3C", fillColor: "#141E3C", fillOpacity: 1}).bindTooltip(`${k} · ${a.n}`).addTo(MAP); });
+  ST.fleet.forEach(A => { const a = AP[A.loc || A.base]; if (a) L.circleMarker([a.la, a.lo], {radius: 7, color: "#B08A45", fillColor: "#fff", fillOpacity: 1, weight: 3}).bindTooltip(`${A.reg} at ${A.loc || A.base}`).addTo(MAP); });
+  if (pts.length) MAP.fitBounds(pts, {padding: [30, 30], maxZoom: 7}); }
+function rSet() { const S = ST.set; $("pane-set").innerHTML = `<div class="grid g2"><div class="card"><h2>Pilot and display</h2><div class="grid" style="gap:10px"><label>Your name<input id="sName" value="${esc(ST.pilot)}"></label>
+    <label>Currency<select id="sCur">${Object.keys(FX).map(c => `<option ${c === S.cur ? "selected" : ""}>${c}</option>`).join("")}</select></label><label>Theme<select id="sTheme"><option value="light">Light</option><option value="dark" ${S.theme === "dark" ? "selected" : ""}>Dark</option></select></label>
+    <label>Callsign<select id="sCs"><option value="reg">The registration (e.g. GEAVA)</option><option value="num" ${S.cs === "num" ? "selected" : ""}>Flight numbers that run on (e.g. EMA101, EMA102)</option></select></label><label>Flight-number prefix<input id="sPre" value="${esc(S.prefix)}" maxlength="3"></label>
+    <label>Company starting capital (£)<input id="sCap" type="number" value="${+S.capital || 0}"></label></div></div>
+    <div class="card"><h2>Charter requests</h2><label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="sAuto" style="width:auto" ${S.auto ? "checked" : ""}> New requests arrive while the app is open</label>
+    <label style="margin-top:10px">How often<select id="sFreq">${[["quiet", "Quiet: every 1 to 3 hours"], ["normal", "Normal: every 30 to 90 minutes"], ["busy", "Busy: every 10 to 30 minutes"]].map(([k, n]) => `<option value="${k}" ${S.freq === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
+    <div class="card"><h2>Back up</h2><p class="why">Your logbook, fleet and money are saved on this computer and kept through updates. Make a copy to move to another PC.</p><div class="row"><button class="ghost" data-backup>Save a backup</button><button class="ghost" data-restore>Restore a backup</button><input type="file" id="restoreFile" accept=".json" hidden></div></div>
+    <div class="card"><h2>Updates</h2><p id="updStatus" class="why">Version ${DISPVER()}.</p><button class="ghost" data-upd>Check for updates</button></div></div>`; }
+
+// ---------- modals ----------
+function modal(html) { $("modal").innerHTML = `<div class="ov" data-ovbg><div class="card">${html}</div></div>`; }
+const closeModal = () => { $("modal").innerHTML = ""; };
+function acForm(A) { A = A || {}; const custom = !!A.custom, C = A.custom || {};
+  modal(`<h2>${A.id ? "Edit aircraft" : "Add an aircraft"}</h2><div class="grid" style="gap:10px;margin-top:10px"><label>Registration<input id="fReg" value="${esc(A.reg || "")}" placeholder="e.g. G-EAVA, N650GX, HB-JLA" style="text-transform:uppercase"></label>
+    <label>Aircraft type<select id="fType">${TYPES.map(t => `<option ${!custom && t.name === A.type ? "selected" : ""}>${esc(t.name)}</option>`).join("")}<option value="__custom" ${custom ? "selected" : ""}>Another type (enter its numbers)</option></select></label>
+    <div id="fCustom" ${custom ? "" : "hidden"} class="grid g2" style="gap:8px"><label>Type name<input id="cName" value="${esc(C.name || "")}"></label><label>ICAO type code<input id="cIcao" value="${esc(C.icao || "")}" maxlength="4"></label><label>Cruise speed (kt)<input id="cKt" type="number" value="${C.kt || 450}"></label><label>Range (nm)<input id="cRange" type="number" value="${C.range || 3000}"></label><label>Seats<input id="cSeats" type="number" value="${C.seats || 8}"></label><label>Runway needed (m)<input id="cRw" type="number" value="${C.rw || 1500}"></label><label>Fuel burn (kg/h)<input id="cBurn" type="number" value="${C.burn || 800}"></label><label>Charter rate (£/h)<input id="cRate" type="number" value="${C.rate || 5000}"></label></div>
+    <label>Home base (ICAO)<input id="fBase" value="${esc(A.base || "")}" placeholder="e.g. EGGW" maxlength="4" style="text-transform:uppercase" list="aptList"></label><datalist id="aptList">${Object.values(AP).filter(a => a.rw >= 1200).slice(0, 3000).map(a => `<option value="${a.i}">${esc(a.n)}, ${esc(a.c)}</option>`).join("")}</datalist><p class="why" id="fBaseTxt" style="margin:0"></p>
+    <label>Nickname (optional)<input id="fNick" value="${esc(A.nick || "")}"></label>${A.id ? `<label>Where it is now (ICAO)<input id="fLoc" value="${esc(A.loc || A.base)}" maxlength="4" style="text-transform:uppercase"></label>` : ""}</div>
+    <div class="row" style="margin-top:14px">${A.id ? `<button class="red" data-delac="${A.id}">Remove</button>` : ""}<span class="sp"></span><button class="ghost" data-close>Cancel</button><button class="gold" data-saveac="${A.id || ""}">Save</button></div>`);
+  const upd = () => { const k = $("fBase").value.trim().toUpperCase(); $("fBaseTxt").textContent = AP[k] ? `${AP[k].n}, ${where(k)} · longest runway ${fmtN(AP[k].rw)} m` : k.length === 4 ? "That airport isn't in the database." : ""; }; $("fBase").addEventListener("input", upd); upd();
+  $("fType").addEventListener("change", e => { $("fCustom").hidden = e.target.value !== "__custom"; }); }
+function saveAc(id) { const reg = $("fReg").value.trim().toUpperCase(), base = $("fBase").value.trim().toUpperCase(), ty = $("fType").value; if (!reg) return toast("Enter a registration."); if (!AP[base]) return toast("Enter a home base from the airport list (ICAO code).");
+  let custom = null; if (ty === "__custom") { const n = id => +$(id).value || 0; custom = {name: $("cName").value.trim() || "Custom jet", icao: $("cIcao").value.trim().toUpperCase(), kt: n("cKt"), range: n("cRange"), seats: Math.max(1, n("cSeats")), rw: n("cRw"), burn: n("cBurn"), rate: n("cRate")}; if (custom.kt < 150 || custom.range < 300) return toast("Check the speed and range."); }
+  if (id) { const A = ST.fleet.find(a => a.id === +id); Object.assign(A, {reg, base, type: custom ? null : ty, custom, nick: $("fNick").value.trim()}); const lc = $("fLoc") && $("fLoc").value.trim().toUpperCase(); if (lc && AP[lc]) A.loc = lc; }
+  else { if (ST.fleet.some(a => a.reg === reg)) return toast(`${reg} is already in your fleet.`); const A = {id: Date.now(), reg, base, loc: base, type: custom ? null : ty, custom, nick: $("fNick").value.trim(), hours: 0, cycles: 0, added: Date.now()}; ST.fleet.push(A); ST.sel = A.id; checkAch(); }
+  save(); closeModal(); render(); }
+function flownForm(tid, i) { const t = byTrip(tid), L = t.legs[i];
+  modal(`<h2>${esc(L.cs)} ${L.a} → ${L.b}</h2><p class="why">Planned block ${hm(L.blk)} · ${fmtN(L.fuel)} kg fuel. All fields are optional.</p><div class="grid g2" style="gap:10px"><label>Actual block time (h:mm)<input id="lBlk" placeholder="${hm(L.blk)}"></label><label>Landing rate (fpm)<input id="lFpm" type="number" placeholder="e.g. 140"></label><label>Fuel used (kg)<input id="lFuel" type="number" placeholder="${fmtN(L.fuel)}"></label><label>Notes<input id="lNote" placeholder="e.g. ILS 27, light turbulence"></label></div>
+    <div class="row" style="margin-top:14px"><span class="sp"></span><button class="ghost" data-close>Cancel</button><button class="gold" data-saveflown="${tid}:${i}">Log the leg</button></div>`); }
+function ferryForm(A, home) { if (home) return ferry(A, A.base, `back to ${A.base}`); modal(`<h2>Ferry ${esc(A.reg)}</h2><p class="why">Position the aircraft with no passengers. It costs fuel and fees but earns nothing.</p><label>To (ICAO)<input id="ferTo" maxlength="4" style="text-transform:uppercase" list="aptList2"></label><datalist id="aptList2">${Object.values(AP).filter(a => a.rw >= 1200).map(a => `<option value="${a.i}">${esc(a.n)}</option>`).join("")}</datalist>
+  <div class="row" style="margin-top:14px"><span class="sp"></span><button class="ghost" data-close>Cancel</button><button class="gold" data-doferry="${A.id}">Book the ferry</button></div>`); }
+function sbLink(t, i) { const L = t.legs[i], A = ST.fleet.find(a => a.id === t.ac), T = typeOf(A); return `https://www.simbrief.com/system/dispatch.php?orig=${L.a}&dest=${L.b}&type=${encodeURIComponent(T.icao || "")}&reg=${encodeURIComponent(t.reg)}&callsign=${encodeURIComponent(L.cs)}&pax=${L.pax}`; }
+const openURL = u => { if (DESK) Neutralino.os.open(u).catch(() => {}); else window.open(u, "_blank", "noopener"); };
+
+// ---------- files ----------
+async function saveFile(name, text) { if (DESK) { try { const p = await Neutralino.os.showSaveDialog("Save", {defaultPath: name}); if (p) { await Neutralino.filesystem.writeFile(p, text); toast("Saved."); } return; } catch (e) {} }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type: "text/plain"})); a.download = name; a.click(); }
+function csv() { const rows = [["date", "flight", "registration", "type", "from", "to", "block_minutes", "distance_nm", "landing_fpm", "pax", "client"]].concat(flownLegs().sort((a, b) => a.done - b.done).map(x => [new Date(x.done).toISOString().slice(0, 10), x.cs, x.trip.reg, x.trip.type, x.a, x.b, x.act || x.blk, x.d, x.fpm || "", x.pax, x.pos ? "Positioning" : x.trip.client.name]));
+  saveFile("Ember Aviation logbook.csv", rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n")); }
+
+// ---------- updates ----------
+const newer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+let updating = false, installed = null;
+const updMsg = t => { const e = $("updStatus"); if (e) e.textContent = t; };
+async function checkUpdates(manual) {
+  if (!DESK) { updMsg("Updates work in the desktop app."); return; } if (updating) return; if (installed) { updMsg(`Version ${installed} is installed. Restart to use it.`); return; }
+  updating = true; updMsg("Checking GitHub for updates…");
+  try { const man = await (await fetch(`${UPDATE_URL}?t=${Date.now()}`, {cache: "no-store"})).json();
+    if (man.applicationId && window.NL_APPID && man.applicationId !== window.NL_APPID) throw new Error("wrong app");
+    if (!newer(man.version, APPVER())) { updMsg(`You're up to date (version ${DISPVER()}).`); updating = false; return; }
+    updMsg(`Downloading version ${man.displayVersion || man.version}…`); const res = await fetch(`${man.resourcesURL}?t=${Date.now()}`, {cache: "no-store"}); if (!res.ok) throw new Error("download failed");
+    const buf = await res.arrayBuffer(); if (buf.byteLength < 50000) throw new Error("download too small"); if (man.size && buf.byteLength !== man.size) throw new Error("download incomplete");
+    if (man.sha256 && window.crypto && crypto.subtle) { const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map(b => b.toString(16).padStart(2, "0")).join(""); if (h !== man.sha256) throw new Error("download didn't match"); }
+    await saveNow(); const path = `${window.NL_PATH}/resources.neu`; try { await Neutralino.filesystem.copy(path, `${path}.bak`, {overwrite: true}); } catch (e) {}
+    await Neutralino.filesystem.writeBinaryFile(path, buf); installed = man.displayVersion || man.version; updating = false;
+    updMsg(`Version ${installed} is installed. Restarting…`); notify("Ember Aviation updated", `Version ${installed} is ready.`); autoRestart();
+  } catch (e) { updating = false; updMsg(manual ? "Couldn't reach GitHub. Check your connection and try again." : "Couldn't check for updates (offline?)."); } }
+function autoRestart() { const idle = () => !document.querySelector(".ov"); const go = () => { if (!idle()) return setTimeout(go, 30000); toast("Update installed. Restarting in 10 seconds…"); setTimeout(async () => { await saveNow(); Neutralino.app.restartProcess(); }, 10000); }; setTimeout(go, 1500); }
+async function whatsNew() { const v = DISPVER(); if (!ST.lastVer) { ST.lastVer = v; save(); return; } if (ST.lastVer === v) return; const prev = ST.lastVer; ST.lastVer = v; save();
+  try { const md = await (await fetch("changelog.md", {cache: "no-store"})).text(), sec = md.split(/\n## /).slice(1).filter(s => newer(s.split("\n")[0].trim().replace(/^(\d+)\.(\d+)$/, "1.$1.$2"), prev.replace(/^(\d+)\.(\d+)$/, "1.$1.$2")) || s.split("\n")[0].trim() === v);
+    if (sec.length) modal(`<h2>What's new in Ember Aviation ${esc(v)}</h2>${sec.map(s => `<h3>${esc(s.split("\n")[0])}</h3><ul>${s.split("\n").filter(l => /^\s*- /.test(l)).map(l => `<li>${esc(l.replace(/^\s*- /, "").replace(/\*\*/g, ""))}</li>`).join("")}</ul>`).join("")}<div class="row"><span class="sp"></span><button class="gold" data-close>Got it</button></div>`); } catch (e) {} }
+
+// ---------- events ----------
+document.addEventListener("click", e => { const g = s => e.target.closest(s); let b;
+  if ((b = g("[data-nav]"))) return show(b.dataset.nav);
+  if (g("[data-find]") || g("#findBtn")) { const n = genOffers(3); toast(n ? `${n} new request${n === 1 ? "" : "s"} for ${ac().reg}.` : "No suitable requests from here right now. Try again, or ferry the aircraft somewhere busier."); return show("req"); }
+  if ((b = g("[data-accept]"))) return accept(+b.dataset.accept);
+  if ((b = g("[data-decline]"))) return decline(+b.dataset.decline);
+  if ((b = g("[data-flown]"))) { const [t, i] = b.dataset.flown.split(":").map(Number); return flownForm(t, i); }
+  if ((b = g("[data-saveflown]"))) { const [t, i] = b.dataset.saveflown.split(":").map(Number), m = /^(\d+):(\d{1,2})$/.exec($("lBlk").value.trim()), act = m ? +m[1] * 60 + +m[2] : 0; legFlown(t, i, act, Math.abs(+$("lFpm").value) || 0, +$("lFuel").value || 0, $("lNote").value.trim()); return closeModal(); }
+  if ((b = g("[data-sb]"))) { const [t, i] = b.dataset.sb.split(":").map(Number); return openURL(sbLink(byTrip(t), i)); }
+  if ((b = g("[data-complete]"))) return completeTrip(+b.dataset.complete);
+  if ((b = g("[data-cancel]"))) { if (b.dataset.sure) return cancelTrip(+b.dataset.cancel); b.dataset.sure = 1; b.textContent = "Press again to cancel"; return; }
+  if (g("[data-addac]")) return acForm();
+  if ((b = g("[data-editac]"))) return acForm(ST.fleet.find(a => a.id === +b.dataset.editac));
+  if ((b = g("[data-saveac]"))) return saveAc(b.dataset.saveac);
+  if ((b = g("[data-delac]"))) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to remove"; return; } ST.fleet = ST.fleet.filter(a => a.id !== +b.dataset.delac); ST.offers = ST.offers.filter(o => o.ac !== +b.dataset.delac); if (!ac()) ST.sel = null; save(); closeModal(); return render(); }
+  if ((b = g("[data-sel]")) && !g("button")) { ST.sel = +b.dataset.sel; save(); return render(); }
+  if ((b = g("[data-home]"))) return ferryForm(ST.fleet.find(a => a.id === +b.dataset.home), true);
+  if ((b = g("[data-ferry]"))) return ferryForm(ST.fleet.find(a => a.id === +b.dataset.ferry));
+  if ((b = g("[data-doferry]"))) { const A = ST.fleet.find(a => a.id === +b.dataset.doferry), to = $("ferTo").value.trim().toUpperCase(); closeModal(); return ferry(A, to); }
+  if (g("[data-close]") || (e.target.dataset && "ovbg" in e.target.dataset)) return closeModal();
+  if (g("[data-csv]")) return csv();
+  if (g("[data-backup]")) return saveFile(`Ember Aviation backup ${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({app: "EmberAviation", at: Date.now(), state: ST}));
+  if (g("[data-restore]")) return $("restoreFile").click();
+  if (g("[data-upd]")) return checkUpdates(true);
+  if (g("[data-start]")) { const n = $("oName").value.trim(); if (!n) return toast("Enter your name."); ST.pilot = n; save(); closeModal(); render(); return acForm(); }
+});
+document.addEventListener("change", e => { const t = e.target, S = ST.set;
+  if (t.id === "acSel") { ST.sel = +t.value; save(); return render(); }
+  if (t.id === "sName") ST.pilot = t.value.trim(); if (t.id === "sCur") S.cur = t.value; if (t.id === "sTheme") S.theme = t.value; if (t.id === "sCs") S.cs = t.value; if (t.id === "sPre") S.prefix = t.value.trim().toUpperCase().slice(0, 3) || "EMA";
+  if (t.id === "sCap") S.capital = +t.value || 0; if (t.id === "sAuto") S.auto = t.checked; if (t.id === "sFreq") { S.freq = t.value; ST.nextOffer = 0; }
+  if (t.id === "restoreFile" && t.files[0]) { t.files[0].text().then(x => { try { const j = JSON.parse(x); if (j.app !== "EmberAviation" || !j.state) throw 0; ST = Object.assign(fresh(), j.state); save(); render(); toast("Backup restored."); } catch (e) { toast("That isn't an Ember Aviation backup."); } }); return; }
+  if (/^s[A-Z]/.test(t.id)) { save(); render(); } });
+
+// ---------- requests arrive while the app is open ----------
+const FREQ = {quiet: [60, 180], normal: [30, 90], busy: [10, 30]};
+function tick() { if (!LOADED) return; const now = Date.now(); let ch = false;
+  ST.offers.forEach(o => { if (now > o.expires) ch = true; }); ST.offers = ST.offers.filter(o => now <= o.expires);
+  if (ST.set.auto && ac()) { if (!ST.nextOffer) { const f = FREQ[ST.set.freq] || FREQ.normal; ST.nextOffer = now + (f[0] + R(f[1] - f[0])) * 60000; ch = true; }
+    else if (now >= ST.nextOffer) { ST.nextOffer = 0; const busy = ST.trips.some(t => t.ac === ac().id && ["booked", "flying"].includes(t.status)); if (!busy && ST.offers.length < 8 && genOffers(1)) { const o = ST.offers[0]; toast(`New request: ${o.client.name}, ${o.legs.map(L => L.a).concat(o.legs[o.legs.length - 1].b).join(" – ")}, ${money(o.quote)}.`); notify("Ember Aviation · new charter request", `${o.client.name}: ${o.legs[0].a} to ${o.legs[o.legs.length - 1].b} for ${o.reg}, ${money(o.quote)}.`); } ch = true; } }
+  if (ch) { save(); if (["req", "dash"].includes(PAGE) && !document.querySelector(".ov")) render(); else $("nav").innerHTML = navHTML(); } }
+
+// ---------- start ----------
+(async () => {
+  await load(); render();
+  if (!ST.pilot) modal(`<h2>Welcome to Ember Aviation</h2><p>Fly any private jet, any registration, from any home base. Charter clients send requests; you fly them in your simulator and build a career.</p><label>Your name<input id="oName" placeholder="e.g. Alex Morgan"></label><div class="row" style="margin-top:14px"><span class="sp"></span><button class="gold" data-start>Next: add an aircraft</button></div>`);
+  else whatsNew();
+  setInterval(tick, 20000); setTimeout(tick, 1500);
+  if (DESK) { setTimeout(() => checkUpdates(false), 4000); setInterval(() => checkUpdates(false), 6 * 3600000); Neutralino.events.on("windowClose", async () => { await saveNow(); Neutralino.app.exit(); }); }
+})();
