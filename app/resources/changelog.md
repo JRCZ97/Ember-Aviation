@@ -1,5 +1,15 @@
 # Ember Aviation changelog
 
+## 0.09
+
+- **Choose the flight time.** A new picker next to the number of legs asks for any flight time, under an hour, or about 1, 1½, 2, 3, 4, 5, 6, 8, 10 or 12 hours. Requests then have legs of about that block time (within about 20%), chosen from destinations that fit.
+  - Times the selected aircraft can't fly in one go are greyed out.
+  - It works together with the number of legs, events and the aircraft's runway limits.
+- **A better aircraft picker.** The aircraft drop-down is now a picker showing the registration, type, where it is and whether it's available, booked, on a trip or grounded.
+  - Click it (or press Ctrl+K) to search by registration, type, operator, airport, callsign or nickname.
+  - Group the list by operator, type or location.
+  - Choose with the mouse or the arrow keys and Enter.
+
 ## 0.08
 
 - **Aircraft figures follow the type.** When you add or edit an aircraft, the form now always shows its performance: cruise speed, range, seats, take-off distance, landing distance, fuel burn and charter rate. Choosing a different type fills in that type's figures straight away.

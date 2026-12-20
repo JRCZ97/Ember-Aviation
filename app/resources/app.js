@@ -478,7 +478,7 @@ makeTrip = function (A, when) {
   const stops = [from]; let pos = false;
   if (!want && (A.op || "charter") === "charter" && Math.random() < .2) { const near = Object.keys(AP).filter(k => k !== from && rwOf(k) >= 1500 && legOK(T, from, k) && (d => d >= 40 && d <= 250)(nm(from, k))); if (near.length) { stops.push(pick(near)); pos = true; } }
   while (stops.length - 1 < N) { const cur = stops[stops.length - 1], last = stops.length === N;
-    if (last && N >= 2 && Math.random() < .55 && legOK(T, cur, stops[pos ? 1 : 0]) && stops[pos ? 1 : 0] !== cur) { stops.push(stops[pos ? 1 : 0]); break; }   // the last leg takes them home
+    if (last && N >= 2 && Math.random() < .55 && legOK(T, cur, stops[pos ? 1 : 0]) && ftOK(cur, stops[pos ? 1 : 0], T) && stops[pos ? 1 : 0] !== cur) { stops.push(stops[pos ? 1 : 0]); break; }   // the last leg takes them home
     const nx = destPick(cur, T, C, stops.slice(Math.max(0, stops.length - 2))); if (!nx) return null; stops.push(nx); }
   const t0 = dayTime(Math.round(((when || Date.now()) + (2 + R(46)) * 3600000) / 900000) * 900000, stops[pos ? 1 : 0]), legs = []; let t = t0;
   for (let i = 0; i < stops.length - 1; i++) { const a = stops[i], b = stops[i + 1], blk = blockMin(a, b, T), isPos = pos && i === 0;
@@ -1167,3 +1167,70 @@ saveAc = (f => function (id) { const sel = $("fType"), T = sel && TYPES.find(t =
   const A = id ? ST.fleet.find(a => a.id === +id) : (ST.fleet.length > n0 ? ST.fleet.find(a => a.reg === reg) : null);
   if (A) { if (over && A.custom) A.custom.base = over; save(); render(); }
   else if (over && sel) { sel.value = over; const t = $("fTmpC"); if (t) t.remove(); } })(saveAc);
+
+// =====================================================================
+// 0.09: choose how long each flight should be; a searchable aircraft picker
+// =====================================================================
+// ---------- flight time per leg ----------
+const FT = [[0, "Any flight time"], [40, "Under an hour"], [60, "About 1 hour"], [90, "About 1½ hours"], [120, "About 2 hours"], [180, "About 3 hours"], [240, "About 4 hours"], [300, "About 5 hours"], [360, "About 6 hours"], [480, "About 8 hours"], [600, "About 10 hours"], [720, "About 12 hours"]];
+// the block time window for a choice: ±20% (at least ±15 minutes); "under an hour" means 25 to 60 minutes
+const ftWin = m => m === 40 ? [25, 60] : [Math.round(m - Math.max(15, m * .2)), Math.round(m + Math.max(15, m * .2))];
+const ftOK = (from, k, T) => { const m = +ST.set.ftime || 0; if (!m) return true; const b = blockMin(from, k, T), [lo, hi] = ftWin(m); return b >= lo && b <= hi; };
+const ftMax = T => Math.round((T.range * .92 / T.kt * 60 + 22) / 5) * 5;   // the longest block time the type can fly in one go
+destPick = (f => function (from, T, C, excl) { const m = +ST.set.ftime || 0; if (!m || (C && C.kind === "ferry")) return f.apply(this, arguments);
+  for (let i = 0; i < 6; i++) { const ev = C.event; const r = f.apply(this, arguments); if (r && ftOK(from, r, T)) return r; if (!ev && C.event) { delete C.event; delete C.eventN; delete C.eventM; } }
+  const ok = k => k !== from && !(excl || []).includes(k) && AP[k] && legOK(T, from, k) && ftOK(from, k, T);
+  const cur = [...new Set([...Object.values(DEST).flat(), ...CAPS, ...CITY, ...evActive().flatMap(e => e.apts)])].filter(ok); if (cur.length && Math.random() < .7) return pick(cur);
+  const [lo, hi] = ftWin(m), dLo = Math.max(40, (lo - 22) / 60 * T.kt), dHi = (hi - 22) / 60 * T.kt, fa = AP[from], dLat = dHi / 60 + 1;
+  const big = Object.keys(AP).filter(k => { const a = AP[k]; if (!a || a.la == null || Math.abs(a.la - fa.la) > dLat) return false; const d = nm(from, k); return d >= dLo && d <= dHi && rwOf(k) >= 1800 && ok(k); }); if (big.length) return pick(big);
+  const any = Object.keys(AP).filter(k => { const a = AP[k]; if (!a || a.la == null || Math.abs(a.la - fa.la) > dLat) return false; const d = nm(from, k); return d >= dLo && d <= dHi && ok(k); }); return any.length ? pick(any) : null; })(destPick);
+genOffers = (f => function (n, A) { A = A || ac(); const m = +ST.set.ftime || 0; if (A && m && ftWin(m)[0] > ftMax(typeOf(A))) { if (n >= 2) setTimeout(() => toast(`A ${typeOf(A).name} can fly about ${hm(ftMax(typeOf(A)))} at most in one go. Choose a shorter flight time.`), 60); return 0; }
+  const k = f.apply(this, arguments); if (!k && m && n >= 2) setTimeout(() => toast(`Nothing of about ${FT.find(x => x[0] === m)[1].replace(/^About /, "").replace(/^Under an hour$/, "under an hour")} from ${(A.loc || A.base)} right now. Try again, or choose another flight time.`), 80); return k; })(genOffers);
+{ const sel = document.createElement("select"); sel.id = "ftSel"; sel.style.width = "auto"; sel.setAttribute("aria-label", "Flight time per leg"); const ls = $("legSel"); (ls || $("findBtn")).after(sel); if (!ls) $("findBtn").before(sel); }
+function ftFill() { const s = $("ftSel"); if (!s) return; const A = ac(), mx = A ? ftMax(typeOf(A)) : 1e9, v = +ST.set.ftime || 0; s.innerHTML = FT.map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""} ${k && ftWin(k)[0] > mx ? "disabled" : ""}>${l}${k && ftWin(k)[0] > mx ? " (too far)" : ""}</option>`).join(""); }
+document.addEventListener("change", e => { if (e.target.id === "ftSel") { ST.set.ftime = +e.target.value || 0; save(); } });
+
+// ---------- aircraft picker: search, groups, status ----------
+document.head.insertAdjacentHTML("beforeend", `<style>
+#acPick{display:inline-flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:6px 12px 6px 8px;min-width:240px;max-width:340px;text-align:left;font-weight:500}
+#acPick .ab{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--navy);color:#fff;font:700 11px Barlow,Inter,sans-serif}
+#acPick .tx{flex:1;min-width:0;line-height:1.2}#acPick .tx b{display:block;font-family:Barlow;font-size:15px}#acPick .tx small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#acPick .cv{color:var(--mute)}
+#acPop{position:fixed;z-index:48;width:min(440px,calc(100vw - 24px));max-height:min(560px,70vh);display:none;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(4,8,24,.35);overflow:hidden}
+#acPop.on{display:flex}#acPop .hd{padding:12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}#acPop .ls{overflow:auto;padding:6px}
+#acPop .gh{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:700;padding:10px 10px 4px}
+#acPop .it{display:flex;align-items:center;gap:10px;width:100%;background:transparent;color:var(--ink);padding:8px 10px;border-radius:10px;text-align:left;font-weight:500}
+#acPop .it:hover,#acPop .it.kb{background:var(--fill)}#acPop .it.on{box-shadow:inset 3px 0 0 var(--gold)}#acPop .it b{font-family:Barlow;font-size:15px;min-width:78px}#acPop .it .m{flex:1;min-width:0;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#acPop .dot{width:8px;height:8px;border-radius:50%;flex:none}#acPop .seg{display:inline-flex;background:var(--fill);border-radius:10px;padding:2px}#acPop .seg button{background:transparent;color:var(--mute);padding:4px 10px;border-radius:8px;font-size:12px}#acPop .seg button.on{background:var(--card);color:var(--ink)}
+</style>`);
+{ const s = $("acSel"); s.style.display = "none"; s.insertAdjacentHTML("afterend", `<button id="acPick" type="button" aria-haspopup="listbox" aria-expanded="false" title="Choose an aircraft (Ctrl+K)"></button>`); document.body.insertAdjacentHTML("beforeend", `<div id="acPop" role="dialog" aria-label="Choose an aircraft"></div>`); }
+let APQ = "", APK = 0;
+const acStat = A => { if (mxDown(A)) return ["var(--red)", "Grounded"]; const t = ST.trips.find(x => x.ac === A.id && ["booked", "flying"].includes(x.status)); if (t) return t.status === "flying" ? ["var(--gold)", "On a trip"] : ["#4C8DF6", "Booked"]; return ["var(--ok)", "Available"]; };
+function acPickLabel() { const b = $("acPick"), A = ac(); if (!b) return; if (!A) { b.innerHTML = `<span class="tx"><b>No aircraft</b><small>Add one to start</small></span>`; return; } const T = typeOf(A), s = acStat(A);
+  b.innerHTML = `<span class="ab">${esc(A.reg.replace(/[^A-Z0-9]/gi, "").slice(-3))}</span><span class="tx"><b>${esc(A.reg)}</b><small>${esc(T.name)} · at ${esc(A.loc || A.base)} · <span style="color:${s[0]}">${s[1]}</span></small></span>${ST.fleet.length > 1 ? `<span class="cv">▾</span>` : ""}`; }
+function acPopRender() { const p = $("acPop"); if (!p.classList.contains("on")) return; const q = APQ.trim().toLowerCase(), g = ST.set.pickGroup || "op", cur = ac();
+  const match = A => { if (!q) return true; const T = typeOf(A); return [A.reg, A.reg.replace(/-/g, ""), T.name, T.icao, A.company, A.loc, A.base, A.cs, A.nick].some(x => x && String(x).toLowerCase().includes(q)); };
+  const L = ST.fleet.filter(match), key = A => g === "type" ? typeOf(A).name : g === "loc" ? `${A.loc || A.base} · ${(AP[A.loc || A.base] || {}).c || ""}` : g === "none" ? "" : ((A.company || "").trim() || "No operator set"), G = {};
+  L.forEach(A => (G[key(A)] = G[key(A)] || []).push(A)); const keys = Object.keys(G).sort((a, b) => (/^No operator/.test(a) ? 1 : 0) - (/^No operator/.test(b) ? 1 : 0) || a.localeCompare(b)); let idx = 0; APK = Math.min(APK, Math.max(0, L.length - 1));
+  p.querySelector(".ls").innerHTML = keys.map(k => `${k ? `<div class="gh">${esc(k)} · ${G[k].length}</div>` : ""}${G[k].sort((a, b) => a.reg.localeCompare(b.reg)).map(A => { const T = typeOf(A), s = acStat(A), i = idx++; return `<button class="it ${A === cur ? "on" : ""} ${i === APK ? "kb" : ""}" data-pickac="${A.id}" data-i="${i}" role="option" aria-selected="${A === cur}"><span class="dot" style="background:${s[0]}" title="${s[1]}"></span><b>${esc(A.reg)}</b><span class="m">${esc(T.name)} · ${esc(A.loc || A.base)}${A.company && g !== "op" ? " · " + esc(A.company) : ""}</span><span class="why">${s[1]}</span></button>`; }).join("")}`).join("") || `<p class="why" style="padding:12px">No aircraft match "${esc(APQ)}".</p>`;
+  p.querySelector(".cnt").textContent = `${L.length} of ${ST.fleet.length}`; const kb = p.querySelector(".it.kb"); if (kb) kb.scrollIntoView({block: "nearest"}); }
+function acPopOpen() { if (!ST.fleet.length) return acForm(); const p = $("acPop"), b = $("acPick"), r = b.getBoundingClientRect(); APQ = ""; APK = Math.max(0, 0);
+  p.innerHTML = `<div class="hd"><input id="acQ" placeholder="Search registration, type, operator, airport or callsign" autocomplete="off" spellcheck="false"><div class="row" style="gap:8px"><span class="why">Group by</span><div class="seg">${[["op", "Operator"], ["type", "Type"], ["loc", "Location"], ["none", "None"]].map(([k, n]) => `<button data-pg="${k}" class="${(ST.set.pickGroup || "op") === k ? "on" : ""}">${n}</button>`).join("")}</div><span class="sp"></span><span class="why cnt"></span></div></div><div class="ls" role="listbox"></div>`;
+  p.style.top = Math.min(r.bottom + 6, window.innerHeight - 200) + "px"; p.style.left = Math.max(12, Math.min(r.left, window.innerWidth - p.offsetWidth - 12 || r.left)) + "px"; p.classList.add("on"); b.setAttribute("aria-expanded", "true");
+  const w = p.getBoundingClientRect().width; p.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + "px"; acPopRender(); $("acQ").focus(); }
+function acPopClose() { const p = $("acPop"); if (!p.classList.contains("on")) return; p.classList.remove("on"); $("acPick").setAttribute("aria-expanded", "false"); }
+function acChoose(id) { ST.sel = +id; save(); acPopClose(); render(); }
+document.addEventListener("click", e => { const t = e.target;
+  if (t.closest("#acPick")) { e.stopPropagation(); $("acPop").classList.contains("on") ? acPopClose() : acPopOpen(); return; }
+  const it = t.closest("[data-pickac]"); if (it) { e.stopPropagation(); return acChoose(it.dataset.pickac); }
+  const pg = t.closest("[data-pg]"); if (pg) { e.stopPropagation(); ST.set.pickGroup = pg.dataset.pg; save(); $("acPop").querySelectorAll("[data-pg]").forEach(x => x.classList.toggle("on", x === pg)); APK = 0; acPopRender(); return; }
+  if (!t.closest("#acPop")) acPopClose(); }, true);
+document.addEventListener("input", e => { if (e.target.id === "acQ") { APQ = e.target.value; APK = 0; acPopRender(); } });
+document.addEventListener("keydown", e => { const p = $("acPop");
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && LOADED && !document.querySelector(".ov")) { e.preventDefault(); if (PAGE === "home") show("fleet"); setTimeout(acPopOpen, 30); return; }
+  if (!p || !p.classList.contains("on")) return; const items = [...p.querySelectorAll("[data-pickac]")];
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); acPopClose(); return; }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); APK = Math.max(0, Math.min(items.length - 1, APK + (e.key === "ArrowDown" ? 1 : -1))); items.forEach((x, i) => x.classList.toggle("kb", i === APK)); if (items[APK]) items[APK].scrollIntoView({block: "nearest"}); return; }
+  if (e.key === "Enter" && items[APK]) { e.preventDefault(); acChoose(items[APK].dataset.pickac); } }, true);
+window.addEventListener("resize", acPopClose);
+{ const _r = render; render = function () { _r.apply(this, arguments); try { acPickLabel(); ftFill(); } catch (e) {} }; }
+{ const m = document.querySelector("main"); if (m) m.addEventListener("scroll", acPopClose); }

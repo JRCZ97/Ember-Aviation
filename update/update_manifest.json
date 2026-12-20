@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.7.0",
-  "displayVersion": "0.08",
+  "version": "1.8.0",
+  "displayVersion": "0.09",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 1911616,
-  "sha256": "404f87f21a2aa77073c025e77cca10c0638ed8c4d3e8c710e574d1340d17df13",
-  "notes": "Aircraft form shows and updates each type's figures",
+  "size": 1924439,
+  "sha256": "2752e01076f019e0a3143dda6c0c678e7a5de65a367e1e4332ba8afa47a2641a",
+  "notes": "Choose the flight time; searchable aircraft picker",
   "released": "2026-12-20"
 }
