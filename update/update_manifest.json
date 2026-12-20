@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.4.0",
-  "displayVersion": "0.05",
+  "version": "1.5.0",
+  "displayVersion": "0.06",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 1832703,
-  "sha256": "24ead95cc314a3c6e6ebac05bdd16c312bf2c0547b8f7d97ee5a346b8bec8b5f",
-  "notes": "Callsign styles matched to who is flying; group the fleet by operator or type; restart button after updates",
+  "size": 1906874,
+  "sha256": "503680ad01ad1a114116467bd6ec987b6f04549eaa3069de76fffe766f250d34",
+  "notes": "Passengers react to your flying; ACARS messages; maintenance; buy, finance and lease aircraft; empty legs; returning clients and contracts; events",
   "released": "2026-12-20"
 }

@@ -755,3 +755,383 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-fgroup]"); if (b) { ST.set.fleetGroup = b.dataset.fgroup; save(); rFleet(); return; }
   const h = e.target.closest("[data-fgshut]"); if (h) { const s = ST.set.fleetShut = ST.set.fleetShut || {}, id = h.dataset.fgshut; s[id] = !s[id]; if (!s[id]) delete s[id]; save(); h.parentElement.classList.toggle("shut", !!s[id]); h.setAttribute("aria-expanded", String(!s[id])); }
 });
+
+// =====================================================================
+// 0.06: passengers react to your flying, company messages in flight,
+// maintenance and wear, buying, financing and leasing aircraft, empty-leg
+// sales, returning clients and contracts, and big events driving demand
+// =====================================================================
+const DAY = 864e5, HOUR = 36e5;
+const monthKey = t => new Date(t).toISOString().slice(0, 7);
+// ---------- company account: purchases, lease and loan payments, maintenance, contract minimums ----------
+const ledger = () => (ST.ledger = ST.ledger || []);
+function book(amount, kind, note, A) { ledger().push({id: Date.now() + R(1e5), t: Date.now(), amount: Math.round(amount), kind, note, reg: A ? A.reg : null}); save(); }
+function balance() { const rows = monthRows(), all = rows.reduce((t, m) => ({rev: t.rev + m.rev, cost: t.cost + m.cost, pay: t.pay + m.pay}), {rev: 0, cost: 0, pay: 0}); return (+ST.set.capital || 0) + all.rev - all.cost - all.pay + ledger().reduce((a, x) => a + x.amount, 0); }
+const LEDK = {buy: "Aircraft purchase", sale: "Aircraft sale", deposit: "Loan deposit", loan: "Loan repayment", payoff: "Loan paid off", lease: "Lease payment", leaseend: "Lease return fee", check: "Scheduled check", defect: "Defect repair", insp: "Inspection", gotem: "Engineering go-team", contract: "Contract minimum", tip: "Tips", el: "Empty-leg sale", acars: "In-flight decision"};
+
+// ---------- 9. events ----------
+// dates are approximate and repeat every year unless a year is given
+const EVENTS = [
+  {k: "xmas", n: "Christmas and New Year holidays", a: "12-18", b: "01-04", apts: ["TFFJ", "TNCM", "KASE", "KEGE", "KPBI", "MYNN", "LSGS", "LSZS", "LFLB", "LOWS"], kinds: ["leisure", "ski", "beach"], m: 1.3, p: "the Christmas and New Year holidays"},
+  {k: "wef", n: "World Economic Forum, Davos", a: "01-17", b: "01-23", apts: ["LSZS", "LSZH", "LSGG", "LSZR"], kinds: ["business", "gov"], m: 1.4, p: "the World Economic Forum in Davos"},
+  {k: "sb27", y: 2027, n: "Super Bowl LXI, Los Angeles", a: "02-08", b: "02-15", apts: ["KVNY", "KLAX", "KBUR", "KSNA"], kinds: ["event", "leisure", "business", "sport"], m: 1.45, p: "the Super Bowl"},
+  {k: "half", n: "February half-term ski week", a: "02-12", b: "02-22", apts: ["LSGS", "LSZS", "LFLB", "LOWI", "LOWS", "LFLS"], kinds: ["ski", "leisure"], m: 1.25, p: "a half-term ski week"},
+  {k: "chelt", n: "Cheltenham Festival", a: "03-09", b: "03-14", apts: ["EGBJ", "EGGD", "EGBB"], kinds: ["event", "leisure", "business"], m: 1.25, p: "the Cheltenham Festival"},
+  {k: "masters", n: "The Masters, Augusta", a: "04-05", b: "04-12", apts: ["KAGS", "KDNL"], kinds: ["event", "business"], m: 1.35, p: "the Masters"},
+  {k: "coach", n: "Coachella", a: "04-09", b: "04-20", apts: ["KTRM", "KPSP"], kinds: ["event", "leisure", "tour"], m: 1.3, p: "Coachella"},
+  {k: "derby", n: "Kentucky Derby", a: "04-29", b: "05-03", apts: ["KSDF", "KLOU", "KLEX"], kinds: ["event", "leisure"], m: 1.3, p: "the Kentucky Derby"},
+  {k: "cannes", n: "Cannes Film Festival", a: "05-11", b: "05-23", apts: ["LFMD", "LFMN"], kinds: ["event", "leisure", "business", "tour"], m: 1.35, p: "the Cannes Film Festival"},
+  {k: "monaco", n: "Monaco Grand Prix", a: "05-26", b: "06-01", apts: ["LFMN", "LFMD"], kinds: ["event", "leisure", "business", "sport"], m: 1.5, p: "the Monaco Grand Prix"},
+  {k: "pas", y: "odd", n: "Paris Air Show", a: "06-13", b: "06-21", apts: ["LFPB", "LFPG", "LFPO"], kinds: ["business", "gov"], m: 1.3, p: "the Paris Air Show"},
+  {k: "ascot", n: "Royal Ascot", a: "06-14", b: "06-20", apts: ["EGLF", "EGKB", "EGLC"], kinds: ["event", "leisure"], m: 1.3, p: "Royal Ascot"},
+  {k: "wimb", n: "Wimbledon", a: "06-27", b: "07-12", apts: ["EGLF", "EGKB", "EGLC"], kinds: ["event", "leisure", "sport"], m: 1.25, p: "Wimbledon"},
+  {k: "bgp", n: "British Grand Prix, Silverstone", a: "07-01", b: "07-06", apts: ["EGTC", "EGTK", "EGBK", "EGBB"], kinds: ["event", "sport", "leisure"], m: 1.35, p: "the British Grand Prix"},
+  {k: "med", n: "Summer in the Mediterranean", a: "07-10", b: "08-31", apts: ["LFMN", "LIEO", "LEIB", "LGMK", "LGSR", "LDDU", "LEPA", "LFKJ"], kinds: ["leisure", "beach"], m: 1.2, p: "a summer holiday in the Mediterranean"},
+  {k: "uso", n: "US Open tennis, New York", a: "08-24", b: "09-13", apts: ["KTEB", "KHPN", "KLGA"], kinds: ["event", "sport", "business"], m: 1.2, p: "the US Open"},
+  {k: "ryder27", y: 2027, n: "Ryder Cup, Adare Manor", a: "09-13", b: "09-20", apts: ["EINN", "EICK", "EIKY"], kinds: ["event", "sport", "leisure"], m: 1.4, p: "the Ryder Cup"},
+  {k: "sgp", n: "Singapore Grand Prix", a: "09-30", b: "10-06", apts: ["WSSL", "WSSS"], kinds: ["event", "sport", "business"], m: 1.3, p: "the Singapore Grand Prix"},
+  {k: "dxb", y: "odd", n: "Dubai Airshow", a: "11-14", b: "11-20", apts: ["OMDW", "OMDB"], kinds: ["business", "gov"], m: 1.3, p: "the Dubai Airshow"},
+  {k: "lvgp", n: "Las Vegas Grand Prix", a: "11-17", b: "11-23", apts: ["KLAS", "KHND", "KVGT"], kinds: ["event", "sport", "leisure"], m: 1.4, p: "the Las Vegas Grand Prix"},
+  {k: "basel", n: "Art Basel Miami Beach", a: "12-01", b: "12-07", apts: ["KOPF", "KMIA", "KFLL"], kinds: ["event", "business", "leisure"], m: 1.3, p: "Art Basel Miami Beach"},
+  {k: "adgp", n: "Abu Dhabi Grand Prix", a: "12-03", b: "12-08", apts: ["OMAD", "OMAA"], kinds: ["event", "sport", "leisure"], m: 1.35, p: "the Abu Dhabi Grand Prix"}];
+// every dated instance of the events in the next N days (including any running now)
+function evWindows(days) { const now = Date.now(), out = [], y0 = new Date().getUTCFullYear();
+  for (const y of [y0 - 1, y0, y0 + 1]) for (const e of EVENTS) { if (e.y === "odd" && y % 2 === 0) continue; if (typeof e.y === "number" && e.y !== y) continue;
+    const s = Date.parse(`${y}-${e.a}T00:00:00Z`), f0 = Date.parse(`${y}-${e.b}T23:59:59Z`), f = f0 < s ? Date.parse(`${y + 1}-${e.b}T23:59:59Z`) : f0;
+    if (f >= now && s <= now + days * DAY) out.push({...e, s, f, id: `${e.k}${y}`}); }
+  return out.sort((a, b) => a.s - b.s); }
+// demand runs from five days before an event to its end
+const evActive = () => evWindows(1).filter(e => Date.now() >= e.s - 5 * DAY && Date.now() <= e.f).concat(evWindows(6).filter(e => e.s > Date.now() && e.s - Date.now() <= 5 * DAY)).filter((e, i, a) => a.findIndex(x => x.id === e.id) === i);
+const evName = e => e.n;
+const dRange = (a, b) => { const f = t => new Date(t).toLocaleDateString("en-GB", {day: "numeric", month: "short", timeZone: "UTC"}); return `${f(a)} to ${f(b)}`; };
+destPick = (f => function (from, T, C, excl) {
+  try { if (!C.event && C.kind !== "ferry") { const evs = evActive().filter(e => e.kinds.includes(C.kind) || (C.op && e.kinds.includes(C.op))); if (evs.length && Math.random() < .45) { const e = pick(evs), ok = e.apts.filter(k => k !== from && !(excl || []).includes(k) && AP[k] && legOK(T, from, k)); if (ok.length) { C.event = e.id; C.eventN = e.n; C.eventM = e.m; C.purpose = e.p; return pick(ok); } } } } catch (x) {}
+  return f.apply(this, arguments); })(destPick);
+
+// ---------- 8. returning clients and contracts ----------
+const clients = () => (ST.clients = ST.clients || {});
+const contracts = () => (ST.contracts = ST.contracts || []);
+const cliKey = C => !C || C.kind === "ferry" ? null : (C.op === "corporate" || C.op === "gov" || C.op === "sport" || C.op === "tour" || C.op === "private") ? `${C.op}|${C.company || C.name}` : `charter|${C.name}|${C.company || ""}`;
+const cliAvg = c => c && c.trips ? c.rSum / c.trips : 0;
+const cliOf = t => clients()[t.client && t.client.key || cliKey(t.client)];
+const activeContract = key => contracts().find(c => c.key === key && c.status === "active" && c.until > Date.now());
+let FORCECLI = null;
+clientOp = (f => function (A) {
+  const C = f.apply(this, arguments); if (!C) return C;
+  try {
+    if (FORCECLI) { const K = FORCECLI; if ((A.op || "charter") === "charter") { C.name = K.name; C.company = K.company; } if (K.req) C.req = K.req; C.key = K.key; C.repeat = true; return C; }
+    // charter aircraft: a happy past client may come back
+    if ((A.op || "charter") === "charter" && C.kind !== "gov") { const fans = Object.values(clients()).filter(c => c.op === "charter" && c.trips >= 1 && cliAvg(c) >= 4 && !c.lost); if (fans.length && Math.random() < Math.min(.45, .12 + fans.length * .04)) { const K = pick(fans); C.name = K.name; C.company = K.company; if (K.req && Math.random() < .7) C.req = K.req; C.repeat = true; } }
+    C.key = cliKey(C); const K = clients()[C.key]; if (K && K.trips) C.repeat = true;
+  } catch (x) {} return C; })(clientOp);
+makeTrip = (f => function (A) { const t = f.apply(this, arguments); if (!t) return t; try {
+  const C = t.client, TT = typeOf(A), pl = t.legs.filter(L => !L.pos);
+  // like real operators: at least an hour billed per passenger leg, and landing and handling fees passed on
+  const minB = pl.reduce((a, L) => a + Math.max(0, 60 - L.blk), 0) / 60 * TT.rate, fees = t.legs.reduce((a, L) => a + feeFor(L.b), 0); t.quote = Math.round((t.quote + minB + fees) / 50) * 50; t.feesIn = Math.round(fees); if (C.eventM) { t.quote = Math.round(t.quote * C.eventM / 50) * 50; t.event = C.eventN; }
+  const K = activeContract(C.key); if (K) { t.contract = K.id; t.quote = Math.round(t.quote * .95 / 50) * 50; }
+} catch (x) {} return t; })(makeTrip);
+function cliUpdate(t) { const key = t.client.key || cliKey(t.client); if (!key) return null; const c = clients()[key] = clients()[key] || {key, name: t.client.name, company: t.client.company || null, op: t.client.op || "charter", trips: 0, rSum: 0, spend: 0, regs: {}, first: Date.now(), reviews: []};
+  c.trips++; c.rSum += t.rating || 4; c.spend += t.revenue || 0; c.last = Date.now(); c.regs[t.reg] = (c.regs[t.reg] || 0) + 1; if (t.client.req) c.req = t.client.req; if (t.review) c.reviews = [{t: Date.now(), r: t.rating, text: t.review}].concat(c.reviews || []).slice(0, 5);
+  if (cliAvg(c) < 2.8 && c.trips >= 2) c.lost = true; else if (t.rating >= 4) c.lost = false;
+  return c; }
+const prefReg = c => c && c.regs ? Object.entries(c.regs).sort((a, b) => b[1] - a[1])[0][0] : null;
+// a client who keeps coming back is offered a contract: guaranteed hours a month at a slightly lower rate
+function contractOffer(c, t) { if (!c || c.lost || activeContract(c.key) || (ST.cofs || []).some(o => o.key === c.key)) return null; const need = c.op === "gov" ? 2 : 3; if (c.trips < need || cliAvg(c) < 4.2) return null;
+  const A = ST.fleet.find(a => a.id === t.ac), T = typeOf(A), minH = Math.max(4, Math.min(40, Math.round((c.op === "gov" ? 18 : c.op === "corporate" ? 14 : 8) * (T.range > 5000 ? 1.4 : 1)))), rate = Math.round(T.rate * .95 / 50) * 50;
+  const o = {id: Date.now() + R(1e4), key: c.key, name: c.company || c.name, op: c.op, reg: A ? A.reg : null, minH, rate, months: c.op === "gov" ? 12 : 6, retainer: c.op === "gov" ? Math.round(T.rate * 6 / 100) * 100 : 0, made: Date.now(), expires: Date.now() + 7 * DAY};
+  (ST.cofs = ST.cofs || []).push(o); save(); return o; }
+function contractAccept(id) { const o = (ST.cofs || []).find(x => x.id === id); if (!o) return; ST.cofs = ST.cofs.filter(x => x.id !== id);
+  contracts().push({id: o.id, key: o.key, name: o.name, op: o.op, reg: o.reg, minH: o.minH, rate: o.rate, retainer: o.retainer, from: Date.now(), until: Date.now() + o.months * 30 * DAY, months: o.months, status: "active", hrs: {}}); save(); toast(`Contract signed with ${o.name}: ${o.minH} hours a month for ${o.months} months.`); render(); }
+function contractDecline(id) { ST.cofs = (ST.cofs || []).filter(x => x.id !== id); save(); render(); }
+const tripHrs = t => t.legs.filter(L => !L.pos).reduce((a, L) => a + (L.act || L.blk), 0) / 60;
+
+// ---------- 1. passengers react to your flying ----------
+// in flight: the g-load is sampled to measure turbulence and rough handling
+XP.st = null;
+xpTick = (f => function () { const r = f.apply(this, arguments); try { const v = XP.v, now = Date.now();
+  if (XP.leg && XP.phase === "air" && v.g != null) { const S = XP.leg.st = XP.leg.st || {n: 0, s: 0, s2: 0, gmax: 1, gmin: 1, t: 0};
+    if (now - S.t > 250) { S.t = now; const g = +v.g; S.n++; S.s += g; S.s2 += g * g; S.gmax = Math.max(S.gmax, g); S.gmin = Math.min(S.gmin, g); } }
+  acarsTick(); } catch (e) {} return r; })(xpTick);
+xpOnBlocks = (f => function () { const X = XP.leg; if (X) { const t = byTrip(X.tid), L = t && t.legs[X.i]; if (L) { const S = X.st; XP.legx = {tid: X.tid, i: X.i, off: X.off, g: X.g,
+  turb: S && S.n > 20 ? Math.sqrt(Math.max(0, S.s2 / S.n - (S.s / S.n) ** 2)) : null, gmax: S ? S.gmax : null, gmin: S ? S.gmin : null}; } } return f.apply(this, arguments); })(xpOnBlocks);
+// one leg's score out of 100 and what the passengers said about it
+function legScore(t, L, x) { if (L.pos && !L.elSold) return null; let s = 86; const fb = [];
+  const fpm = Math.abs(L.fpm || 0); if (fpm) { if (fpm < 100) { s += 8; fb.push(["+", `the landing at ${L.b} was so smooth nobody noticed the touchdown`]); } else if (fpm < 180) { s += 4; fb.push(["+", `a lovely gentle arrival into ${L.b}`]); } else if (fpm < 300) {} else if (fpm < 450) { s -= 10; fb.push(["-", `the landing at ${L.b} was firm`]); } else { s -= 22; fb.push(["-", `the arrival into ${L.b} was a real jolt: drinks went everywhere`]); } }
+  if (x) { if (x.g && x.g > 1.8) { s -= 8; fb.push(["-", "the touchdown felt heavy"]); }
+    if (x.turb != null) { if (x.turb > .25) { s -= 16; fb.push(["-", "it was a very bumpy ride"]); } else if (x.turb > .14) { s -= 8; fb.push(["-", "some turbulence spoiled the meal service"]); } else if (x.turb < .05) { s += 3; fb.push(["+", "the flight was silky smooth"]); } }
+    if ((x.gmax && x.gmax > 1.6) || (x.gmin != null && x.gmin < .4)) { s -= 7; fb.push(["-", "some of the manoeuvring felt abrupt"]); }
+    if (x.off && L.dep) { const late = (x.off - L.dep) / 60000; if (late > 90) { s -= 22; fb.push(["-", `we left ${Math.round(late / 60 * 10) / 10} hours late`]); } else if (late > 45) { s -= 13; fb.push(["-", `we left ${Math.round(late)} minutes late`]); } else if (late > 15) { s -= 5; fb.push(["-", `a ${Math.round(late)}-minute delay leaving ${L.a}`]); } else if (late > -20) { s += 2; fb.push(["+", "we left right on time"]); } } }
+  (L.acars || []).forEach(m => { if (m.d) { s += m.d; if (m.fb) fb.push([m.d >= 0 ? "+" : "-", m.fb]); } });
+  (L.mel || []).forEach(m => { s -= 3; fb.push(["-", m]); });
+  return {s: Math.max(0, Math.min(100, Math.round(s))), fb}; }
+legFlown = (f => function (tid, i) { const t = byTrip(tid), A = t && ST.fleet.find(a => a.id === t.ac);
+  if (A && mxDown(A)) { toast(`${A.reg} is grounded (${mxWhy(A)}). Sort it out in the Hangar before flying.`); return; }
+  const L = t && t.legs[i], x = XP.legx && XP.legx.tid === tid && XP.legx.i === i ? XP.legx : null; XP.legx = null;
+  if (L && A) L.mel = mxMelNow(A);
+  const r = f.apply(this, arguments);
+  try { if (L && L.done) { const sc = legScore(t, L, x); if (sc) { L.sat = sc.s; L.fb = sc.fb; } if (x) { L.turb = x.turb != null ? +x.turb.toFixed(3) : null; L.late = x.off ? Math.round((x.off - L.dep) / 60000) : null; } mxAfterLeg(A, L); elAfterLeg(t, L); save(); render(); } } catch (e) { console.error(e); }
+  return r; })(legFlown);
+const STARS = r => `<span class="stars">${"★".repeat(Math.floor(r))}${r % 1 ? "½" : ""}</span>`;
+function reviewText(t) { const all = t.legs.flatMap(L => L.fb || []), neg = all.filter(x => x[0] === "-"), pos = all.filter(x => x[0] === "+"), who = t.client.name.replace(/^The /, "the ");
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  if (t.rating >= 4.5) return `"${cap(pos.length ? pos.slice(0, 2).map(x => x[1]).join(", and ") : "faultless from start to finish")}. We'll be flying with Ember again." · ${who}`;
+  if (t.rating >= 3.5) return `"${cap(pos.length ? pos[0][1] : "a good trip overall")}${neg.length ? `, though ${neg[0][1]}` : ""}." · ${who}`;
+  return `"${cap(neg.length ? neg.slice(0, 2).map(x => x[1]).join(", and ") : "not the standard we expect")}. Not what we pay for." · ${who}`; }
+completeTrip = (f => function (tid) { const t = byTrip(tid); if (!t || t.legs.some(L => !L.done)) return f.apply(this, arguments);
+  const r = f.apply(this, arguments); if (t.status !== "done") return r;
+  try { const sc = t.legs.filter(L => L.sat != null && !L.pos).map(L => L.sat), el = t.legs.reduce((a, L) => a + (L.elSold ? L.elSold.price : 0), 0);
+    if (sc.length) { const avg = sc.reduce((a, b) => a + b, 0) / sc.length; t.sat = Math.round(avg); t.rating = Math.max(1, Math.min(5, Math.round((1 + avg / 25) * 2) / 2)); }
+    t.tip = 0; if (!t.ferry && t.rating >= 4.5) t.tip = Math.round(t.quote * (t.rating >= 5 ? .05 : .025) * (t.client.vip ? 1.5 : 1) / 50) * 50;
+    t.elRev = el; t.revenue = (t.quote || 0) + t.tip + el; if (t.acx) t.costs.total += t.acx; if (t.acx) t.costs.other = (t.costs.other || 0) + t.acx; t.profit = t.revenue - t.costs.total; t.pay = pilotPay(t);
+    if (!t.ferry) { t.review = reviewText(t); const c = cliUpdate(t); const K = activeContract(t.client.key); if (K) { const mk = monthKey(Date.now()); K.hrs[mk] = (K.hrs[mk] || 0) + tripHrs(t); }
+      const off = contractOffer(c, t); save(); render();
+      modal(`<h2>${esc(t.client.name)} rated the trip ${t.rating}/5</h2><div style="font-size:26px;margin:4px 0 8px">${STARS(t.rating)}</div><p style="font-size:15px;line-height:1.5">${esc(t.review)}</p>
+        ${t.legs.filter(L => L.sat != null && !L.pos).map(L => `<div class="row" style="margin:4px 0"><b>${esc(L.cs)} ${L.a}–${L.b}</b><span class="chip ${L.sat >= 85 ? "ok" : L.sat >= 65 ? "" : "red"}">${L.sat}/100</span><span class="why">${esc((L.fb || []).map(x => (x[0] === "+" ? "✓ " : "✗ ") + x[1]).join(" · "))}</span></div>`).join("")}
+        <div class="grid g4" style="margin-top:12px">${[["Charter price", money(t.quote)], ["Tip", money(t.tip)], ...(el ? [["Empty-leg sales", money(el)]] : []), ["Company profit", money(t.profit)], ["Your pay", money(t.pay)]].map(([k, v]) => `<div class="stat"><small>${k}</small><b style="font-size:20px">${v}</b></div>`).join("")}</div>
+        ${c && c.trips > 1 ? `<p class="why">${esc(c.company || c.name)} has now flown ${c.trips} trips with you, averaging ${cliAvg(c).toFixed(1)}/5.${c.lost ? " They won't be booking again for now." : ""}</p>` : ""}
+        ${off ? `<div class="card" style="background:var(--fill);margin-top:12px"><h3 style="margin-top:0">Contract offer from ${esc(off.name)}</h3><p>${off.minH} guaranteed hours a month for ${off.months} months at ${money(off.rate)} an hour${off.retainer ? `, plus a ${money(off.retainer)} monthly standby retainer` : ""}. They'll send requests more often, and pay for unflown hours at the end of each month.</p><div class="row"><span class="sp"></span><button class="ghost" data-cdecl="${off.id}">Not now</button><button class="gold" data-cacc="${off.id}">Sign the contract</button></div></div>` : ""}
+        <div class="row" style="margin-top:12px"><span class="sp"></span><button class="gold" data-close>Done</button></div>`);
+    } else { save(); render(); if (el) toast(`Ferry complete. Empty-leg seats earned ${money(el)}.`); }
+  } catch (e) { console.error(e); } return r; })(completeTrip);
+
+// ---------- 2. company messages in flight (ACARS) ----------
+const ACX = [
+  {k: "early", w: 3, need: L => L.blk >= 50, txt: (t, L) => `${t.client.name} asks if you can get to ${L.b} 15 minutes early: a meeting has moved.`, o: [["Push the speed", 6, "you pushed to get us there early", L => ({cost: Math.round(L.fuel * .06 * fuelPrice(L.a))})], ["Explain it isn't possible", -4, "they couldn't get us there any earlier"]]},
+  {k: "unwell", w: 2, need: L => L.blk >= 40, txt: (t, L) => `Cabin: a passenger is feeling unwell. Pale and dizzy but conscious.`, o: [["Continue, the cabin crew look after them", 0, null, L => Math.random() < .25 ? {d: -12, fb: "a passenger needed a doctor when we landed"} : {d: 3, fb: "the crew looked after a passenger who felt unwell"}], ["Divert to the nearest airport", 6, "they diverted when a passenger was ill, which was the right call", L => ({divert: "near"})]]},
+  {k: "wx", w: 2, need: L => L.blk >= 40, txt: (t, L) => `Dispatch: ${L.b} has dropped below landing minimums in fog. Forecast to lift in about 30 minutes.`, o: [["Hold for 30 minutes", -3, "we held for half an hour waiting for the fog", L => ({cost: Math.round(typeOf(ST.fleet.find(a => a.reg === L.reg) || {}).burn * .5 * fuelPrice(L.a))})], ["Divert to the alternate, car onwards", -7, "we diverted for fog and finished by car", L => ({divert: "alt", cost: 900})]]},
+  {k: "wifi", w: 3, need: L => L.pax > 0, txt: () => `Cabin: the Wi-Fi has stopped working and the client has a call in 20 minutes.`, o: [["Reset the system and offer the satphone (£250)", 4, "the crew sorted a satphone for an important call", () => ({cost: 250})], ["Apologise", -4, "the Wi-Fi failed"]]},
+  {k: "cater", w: 2, need: L => L.pax > 0, txt: (t) => `Cabin: ${t.client.name} would like champagne for a celebration. The catering order didn't include any.`, o: [["Open the reserve bottle (£180)", 4, "an unexpected bottle of champagne", () => ({cost: 180})], ["Offer what's on board", -2, null]]},
+  {k: "dest", w: 1, need: (L, t) => L.pax > 0 && !t.client.op && L !== t.legs[t.legs.length - 1], txt: (t, L) => `${t.client.name} would like to stay an extra night at ${L.b} before the next leg.`, o: [["Agree: rebook the next leg a day later (+£1,500)", 5, "the crew happily rearranged the trip", (L, t) => ({later: 1, rev: 1500})], ["Keep to the schedule", -3, "they wouldn't move the schedule for us"]]}];
+let ACARSM = null;
+function acarsTick() { const X = XP.leg; if (!X || XP.phase !== "air" || !X.toff || ACARSM) return; const t = byTrip(X.tid), L = t && t.legs[X.i]; if (!L || L.pos) return;
+  const now = Date.now(); if (X.acAt == null) { X.acAt = X.toff + (6 + R(Math.max(4, Math.min(30, L.blk * .5)))) * 60000; X.acN = 0; }
+  if (now < X.acAt || X.acN >= (L.blk > 150 ? 2 : 1)) return; X.acN++; X.acAt = now + (15 + R(25)) * 60000; if (Math.random() > .7) return;
+  const done = (L.acars || []).map(m => m.k), opts = ACX.filter(a => a.need(L, t) && !done.includes(a.k)); if (!opts.length) return;
+  const a = wpick(opts, opts.map(o => o.w)); ACARSM = {tid: t.id, i: X.i, k: a.k, t: now, txt: a.txt(t, L)}; acarsShow(); notify("Ember Aviation · company message", ACARSM.txt); }
+function acarsShow() { const m = ACARSM, el = $("acars"); if (!m || !el) return; const a = ACX.find(x => x.k === m.k);
+  el.innerHTML = `<div class="ach2"><span class="acl">ACARS · ${esc(byTrip(m.tid).legs[m.i].cs)}</span><span class="why" style="color:rgba(255,255,255,.7)">${tLocal(m.t, Intl.DateTimeFormat().resolvedOptions().timeZone)}</span></div><p>${esc(m.txt)}</p><div class="row">${a.o.map((o, j) => `<button class="${j ? "ghost" : "gold"}" data-acx="${j}">${esc(o[0])}</button>`).join("")}</div><small class="acw">No reply in 4 minutes and the crew take the second option.</small>`;
+  el.classList.add("on"); clearTimeout(m.to); m.to = setTimeout(() => acarsPick(1, true), 4 * 60000); }
+function acarsPick(j, auto) { const m = ACARSM; if (!m) return; ACARSM = null; clearTimeout(m.to); $("acars").classList.remove("on"); const t = byTrip(m.tid); if (!t) return; const L = t.legs[m.i], a = ACX.find(x => x.k === m.k), o = a.o[j];
+  let d = o[1], fb = o[2], x = o[3] ? o[3](Object.assign({reg: t.reg}, L), t) || {} : {}; if (x.d != null) { d = x.d; fb = x.fb; }
+  L.acars = (L.acars || []).concat({k: m.k, t: m.t, txt: m.txt, choice: o[0], d, fb, auto: !!auto});
+  if (x.cost) { t.acx = (t.acx || 0) + x.cost; }
+  if (x.rev) t.quote += x.rev;
+  if (x.later) { for (let k = m.i + 1; k < t.legs.length; k++) t.legs[k].dep += DAY; }
+  if (x.divert) acarsDivert(t, m.i, x.divert);
+  save(); render(); toast(auto ? `No reply: the crew chose "${o[0]}".` : `Sent: ${o[0]}.`); }
+function acarsDivert(t, i, why) { const L = t.legs[i], A = ST.fleet.find(a => a.id === t.ac), T = typeOf(A), v = XP.v, orig = L.b;
+  const fits = k => k !== orig && AP[k] && AP[k].la != null && rwOf(k) >= ldReq(T, k) && rwOf(k) >= 1500;
+  let alt = null; if (why === "near" && v.lat != null) { let bd = 1e9; for (const k in AP) { if (!fits(k)) continue; const d = nmTo(k, v.lat, v.lon); if (d < bd) { bd = d; alt = k; } } }
+  else { const c = Object.keys(AP).filter(k => fits(k) && (d => d >= 25 && d <= 160)(nm(orig, k))).sort((a, b) => nm(orig, a) - nm(orig, b)); alt = c[0]; }
+  if (!alt) { toast("No suitable airport for a diversion: continuing."); return; }
+  L.divFrom = orig; L.b = alt; L.d = Math.round(nm(L.a, alt)); L.ldReq = ldReq(T, alt);
+  // the trip carries on from where it was going: a short hop back with the passengers (illness) or empty (fog: they went by car)
+  const next = t.legs[i + 1], hop = {a: alt, b: orig, dep: Date.now() + (why === "near" ? 3 : 1.5) * HOUR, blk: blockMin(alt, orig, T), pax: why === "near" ? L.pax : 0, pos: why !== "near", d: Math.round(nm(alt, orig)), cs: nextCS(A, 1)[0], added: why};
+  hop.fuel = Math.round(hop.blk / 60 * T.burn * 1.08 + T.burn * .75);
+  if (why === "near" || next) t.legs.splice(i + 1, 0, hop);
+  toast(`Diverting to ${alt} (${where(alt)}).${why === "near" || next ? ` A leg back to ${orig} has been added.` : ""}`); }
+document.head.insertAdjacentHTML("beforeend", `<style>
+#acars{position:fixed;z-index:46;top:52px;right:18px;width:min(420px,calc(100vw - 36px));padding:14px 16px;border-radius:20px;color:#fff;transform:translateX(120%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.3,1),visibility 0s .35s;
+  background:linear-gradient(150deg,rgba(18,40,64,.92),rgba(10,20,40,.94));backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(110,200,255,.45);box-shadow:0 18px 44px rgba(3,8,26,.5)}
+#acars.on{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.3,1)}#acars p{margin:8px 0 12px;font-size:15px;line-height:1.45}#acars .ghost{background:rgba(255,255,255,.14);color:#fff}
+.ach2{display:flex;justify-content:space-between}.acl{font-family:ui-monospace,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:#7FD3FF;font-weight:700}.acw{display:block;margin-top:8px;color:rgba(255,255,255,.55);font-size:11.5px}
+</style>`);
+document.body.insertAdjacentHTML("beforeend", `<div id="acars" role="alertdialog" aria-label="Company message"></div>`);
+
+// ---------- 5. maintenance and wear ----------
+const MXA = 400, MXC = 2400, MXT = 250;   // A-check every 400 h, C-check every 2,400 h, tyres and brakes every 250 landings
+const AOGS = [["Bird strike: engine inspection needed", 8, 3], ["Hydraulic leak, No. 2 system", 6, 2], ["Starter-generator failure", 10, 3.5], ["Bleed-air leak warning", 7, 2.5], ["Flat tyre found on the walkaround", 3, .8], ["Cracked windshield outer ply", 14, 4], ["Pitot heat failure", 4, 1]];
+// [defect, hours it can be deferred, what passengers notice (or nothing), hours to fix, cost × hourly rate]
+const MELS = [["APU inoperative", 96, "there was no air conditioning on the ground until the engines started", 6, 1], ["Cabin Wi-Fi inoperative", 120, "the Wi-Fi didn't work", 3, .4], ["Galley oven inoperative", 120, "only cold food was available", 3, .3], ["One cabin seat won't recline", 240, "one of the seats was broken", 2, .2], ["Lavatory flush inoperative", 72, "the lavatory was out of order", 3, .3], ["Autothrottle inoperative", 120, null, 4, .8], ["Cabin reading light out", 240, null, 1, .1]];
+const MRO = k => rwOf(k) >= 1800;
+function mxS(A) { if (!A) return {}; if (!A.mx) { const h = A.hours || 0, c = A.cycles || 0; A.mx = {cond: 95 - R(6), nextA: (Math.floor(h / MXA) + 1) * MXA, nextC: (Math.floor(h / MXC) + 1) * MXC, nextT: c + MXT - R(80), aog: [], mel: [], down: null}; } const M = A.mx; M.aog = M.aog || []; M.mel = M.mel || []; return M; }
+const mxDue = A => { const M = mxS(A), h = A.hours || 0, c = A.cycles || 0, o = []; if (h >= M.nextA - 25) o.push({k: "A", n: "A-check", over: h - M.nextA, hard: h > M.nextA + 40, h: 36, cost: typeOf(A).rate * 6}); if (h >= M.nextC - 60) o.push({k: "C", n: "C-check", over: h - M.nextC, hard: h > M.nextC + 120, h: 240, cost: typeOf(A).rate * 55});
+  if (c >= M.nextT - 10) o.push({k: "T", n: "Tyre and brake change", over: c - M.nextT, hard: c > M.nextT + 12, h: 6, cost: typeOf(A).rate * .9, cyc: true}); return o; };
+function mxTickA(A) { const M = mxS(A), now = Date.now(); let ch = false;
+  if (M.down && M.down.until <= now) { const d = M.down; M.down = null; ch = true; if (d.kind === "A") { M.nextA += MXA; M.cond = Math.min(100, M.cond + 6); } if (d.kind === "C") { M.nextC += MXC; M.nextA = Math.max(M.nextA, (Math.floor((A.hours || 0) / MXA) + 1) * MXA); M.cond = 99; M.mel = []; } if (d.kind === "T") { M.nextT = (A.cycles || 0) + MXT; M.cond = Math.min(100, M.cond + 2); }
+    if (d.kind === "aog") M.aog = M.aog.filter(x => x.id !== d.id); if (d.kind === "mel") M.mel = M.mel.filter(x => x.id !== d.id); toast(`${A.reg} is serviceable again: ${d.label} finished.`); notify("Ember Aviation · aircraft serviceable", `${A.reg}: ${d.label} finished.`); }
+  return ch; }
+const mxDown = A => { if (!A) return false; const M = mxS(A), now = Date.now(); return !!(M.down && M.down.until > now) || M.aog.length > 0 || M.mel.some(m => m.until < now) || mxDue(A).some(d => d.hard); };
+const mxWhy = A => { const M = mxS(A), now = Date.now(); if (M.down && M.down.until > now) return `${M.down.label} until ${dLocal(M.down.until, tzOf(A.loc || A.base))} ${tLocal(M.down.until, tzOf(A.loc || A.base))}`; if (M.aog.length) return `AOG: ${M.aog[0].n}`; const m = M.mel.find(x => x.until < now); if (m) return `${m.n}: deferral expired`; const d = mxDue(A).find(x => x.hard); return d ? `${d.n} overdue` : "serviceable"; };
+const mxMelNow = A => mxS(A).mel.filter(m => m.pax).map(m => m.pax);
+function mxAfterLeg(A, L) { if (!A) return; const M = mxS(A), fpm = Math.abs(L.fpm || 0), T = typeOf(A);
+  M.cond = Math.max(30, M.cond - ((L.act || L.blk) / 60 * .25 + .4 + (fpm > 450 ? 3 : fpm > 300 ? 1 : 0)));
+  if (fpm > 600 || (L.fb && L.fb.some(x => /heavy/.test(x[1])) && fpm > 400)) { M.aog.push({id: Date.now(), n: `Hard-landing inspection after ${fpm} fpm at ${L.b}`, fixH: 10, mult: 1.2, at: L.b, t: Date.now()}); mxAlert(A, `Hard landing at ${L.b}: ${A.reg} needs an inspection before it flies again.`); return; }
+  const p = .025 + (100 - M.cond) / 100 * .12; if (Math.random() > p) return;
+  if (Math.random() < .35) { const d = pick(AOGS); M.aog.push({id: Date.now(), n: d[0], fixH: d[1], mult: d[2], at: L.b, t: Date.now()}); mxAlert(A, `${A.reg} is AOG at ${L.b}: ${d[0]}.`); }
+  else { const open = M.mel.map(m => m.n), d = MELS.filter(x => !open.includes(x[0])); if (!d.length) return; const x = pick(d); M.mel.push({id: Date.now(), n: x[0], until: Date.now() + x[1] * HOUR, pax: x[2], fixH: x[3], mult: x[4], t: Date.now()}); toast(`${A.reg}: ${x[0]}. Deferred under the MEL for ${Math.round(x[1] / 24)} days.`); } }
+function mxAlert(A, txt) { notify("Ember Aviation · aircraft on ground", txt); setTimeout(() => { if (!document.querySelector(".ov")) modal(`<h2>${esc(A.reg)} is grounded</h2><p>${esc(txt)}</p><p class="why">Open the Hangar to choose between a local repair and the Ember Engineering go-team.</p><div class="row"><span class="sp"></span><button class="ghost" data-close>Later</button><button class="gold" data-mxopen>Open the Hangar</button></div>`); else toast(txt); }, 150); }
+// a repair or check: where it can happen, how long and how much
+function mxQuote(A, what, id) { const T = typeOf(A), at = A.loc || A.base, big = MRO(at), M = mxS(A);
+  if (what === "aog" || what === "gt") { const d = M.aog.find(x => x.id === id); if (!d) return null; if (what === "gt") { const far = nm(A.base, at); return {h: d.fixH + 3 + far / 450, cost: T.rate * d.mult * 1.7 + 1500 + far * 2, label: `Ember Engineering go-team: ${d.n}`, kind: "aog", id, led: "gotem"}; }
+    return {h: d.fixH * (big ? 2.5 : 5) + (big ? 4 : 30), cost: T.rate * d.mult, label: `Local repair: ${d.n}`, kind: "aog", id, led: "defect"}; }
+  if (what === "mel") { const d = M.mel.find(x => x.id === id); if (!d) return null; return {h: d.fixH * (big ? 1.5 : 4), cost: T.rate * d.mult, label: `Fixing ${d.n}`, kind: "mel", id, led: "defect"}; }
+  const d = mxDue(A).find(x => x.k === what) || {k: what, n: {A: "A-check", C: "C-check", T: "Tyre and brake change"}[what], h: {A: 36, C: 240, T: 6}[what], cost: T.rate * {A: 6, C: 55, T: .9}[what]}; return {h: d.h, cost: d.cost, label: d.n, kind: what, led: what === "T" ? "insp" : "check", needMRO: what !== "T"}; }
+function mxStart(A, what, id) { const q = mxQuote(A, what, id), M = mxS(A); if (!q) return; if (M.down && M.down.until > Date.now()) return toast(`${A.reg} is already in the hangar.`);
+  if (q.needMRO && !MRO(A.loc || A.base)) return toast(`${A.loc || A.base} has no maintenance facility for a ${q.label}. Ferry ${A.reg} to a bigger airport first.`);
+  if (ST.trips.some(t => t.ac === A.id && t.status === "flying")) return toast("Finish the trip in progress first.");
+  M.down = {kind: q.kind, id: q.id, label: q.label, from: Date.now(), until: Date.now() + q.h * HOUR, cost: Math.round(q.cost)}; book(-q.cost, q.led, q.label, A); toast(`${A.reg}: ${q.label} started, about ${q.h < 48 ? Math.round(q.h) + " hours" : Math.round(q.h / 24) + " days"}.`); render(); }
+genOffers = (f => function (n, A) { A = A || ac(); if (A && mxDown(A)) { if (n >= 2) setTimeout(() => toast(`${A.reg} can't take requests: ${mxWhy(A)}. See the Hangar.`), 50); return 0; } return f.apply(this, arguments); })(genOffers);
+accept = (f => function (id) { const o = ST.offers.find(x => x.id === id), A = o && ST.fleet.find(a => a.id === o.ac); if (A && mxDown(A)) { const M = mxS(A); if (!(M.down && M.down.until < o.legs[0].dep && !M.aog.length)) return toast(`${A.reg} is grounded (${mxWhy(A)}). Fix it in the Hangar first.`); } return f.apply(this, arguments); })(accept);
+
+// ---------- 6. buying, financing and leasing aircraft ----------
+// list price from the hourly charter rate: about £4.5m for a PC-12, £55m for a G650ER
+const typePrice = T => { const r = Math.max(800, T.rate || 3000); return Math.round((r <= 12000 ? 55e6 * Math.pow(r / 12000, 1.28) : 55e6 * Math.pow(r / 12000, .9)) / 1e5) * 1e5; };
+const FACT = [[/Gulfstream/, "KSAV"], [/Global|Challenger/, "CYUL"], [/Falcon/, "LFPB"], [/Embraer|Phenom|Praetor|Lineage/, "KMLB"], [/Citation|King Air|Cessna|Beech|Hawker|Learjet/, "KICT"], [/Pilatus/, "LSZC"], [/Honda/, "KGSO"], [/Airbus|ACJ/, "LFBO"], [/Boeing|BBJ/, "KBFI"], [/TBM|Daher/, "LFBT"], [/Cirrus/, "KDLH"]];
+const factOf = T => (FACT.find(([re]) => re.test(T.name)) || [0, "KTEB"])[1];
+const OWNK = {own: "Owned", loan: "Financed", lease: "Leased", managed: "Managed"};
+const ownOf = A => A.own || {kind: "managed"};
+const APR = .069, LOANM = 120;
+const loanMonthly = P => { const r = APR / 12; return Math.round(P * r / (1 - Math.pow(1 + r, -LOANM))); };
+const leaseMonthly = (price, used) => Math.round(price * (used ? .011 : .0095) / 10) * 10;
+function valueNow(A) { const o = ownOf(A); if (!o.price) return 0; const yrs = (Date.now() - o.since) / (365 * DAY), M = mxS(A); return Math.round(o.price * Math.pow(.93, yrs) * (.85 + .15 * M.cond / 100) * Math.max(.6, 1 - ((A.hours || 0) - (o.h0 || 0)) / 30000) / 1e4) * 1e4; }
+const SELLERS = ["N", "N", "N", "G-", "D-A", "F-H", "HB-J", "VP-C", "OE-H", "M-", "9H-", "C-G", "EC-", "I-"];
+function mktReg() { const p = pick(SELLERS), L = () => "ABCDEFGHJKLMNPRSTUVWXYZ"[R(23)]; return p === "N" ? `N${100 + R(899)}${L()}${L()}` : p === "M-" ? `M-${L()}${L()}${L()}${L()}` : p.length === 4 ? p + L() + L() : p.endsWith("-") ? p + L() + L() + L() + (p === "G-" || p === "EC-" || p === "I-" || p === "9H-" || p === "C-G" ? L() : "") : p + L() + L() + L(); }
+function mktList() { const day = new Date().toISOString().slice(0, 10); if (ST.mkt && ST.mkt.day === day && ST.mkt.list) return ST.mkt.list;
+  const types = TYPES.filter(T => T.rate), hubs = [...HUBS].filter(k => AP[k]), yr = new Date().getFullYear(), list = [];
+  for (let i = 0; i < 14; i++) { const T = pick(types), age = 1 + R(18), hours = Math.round(age * (220 + R(260))), cond = 68 + R(30), loc = pick(hubs.length ? hubs : ["KTEB"]);
+    const price = Math.round(typePrice(T) * Math.pow(.93, age) * (.85 + .15 * cond / 100) * (1 - Math.min(.25, hours / 40000)) / 1e4) * 1e4; list.push({id: `${day}-${i}`, type: T.name, year: yr - age, hours, cycles: Math.round(hours * (.6 + Math.random() * .5)), cond, loc, price, reg: mktReg(), used: true}); }
+  ST.mkt = {day, list: list.sort((a, b) => a.price - b.price)}; save(); return ST.mkt.list; }
+let PENDBUY = null, MKTF = {q: "", max: 0};
+function buyForm(id, newType) { let x; if (newType) { const T = TYPES.find(t => t.name === newType); if (!T) return; x = {id: "new", type: T.name, year: new Date().getFullYear(), hours: 0, cycles: 0, cond: 100, loc: factOf(T), price: typePrice(T), reg: "", used: false}; } else x = mktList().find(l => l.id === id); if (!x) return;
+  const bal = balance(), dep = Math.round(x.price * .2), lm = leaseMonthly(x.price, x.used), T = TYPES.find(t => t.name === x.type);
+  modal(`<h2>${x.used ? `${esc(x.reg)} · ` : "New "}${esc(x.type)}</h2><p class="why">${x.used ? `${x.year} · ${fmtN(x.hours)} h · ${fmtN(x.cycles)} landings · condition ${x.cond}%` : `Factory new, ${x.year}`} · at ${esc(x.loc)} (${esc(where(x.loc))}) · ${T ? `${T.seats} seats, ${fmtN(T.range)} nm` : ""}</p>
+    <p style="font-family:Barlow;font-size:28px;margin:4px 0 10px">${money(x.price)}</p><p class="why">Company balance: <b>${money(bal)}</b></p>
+    <div class="grid" style="gap:10px">${[["cash", "Pay cash", `${money(x.price)} now. Lowest running cost; the aircraft holds its value on your books.`, bal >= x.price], ["loan", "Finance it", `${money(dep)} deposit, then ${money(loanMonthly(x.price - dep))} a month for 10 years at ${(APR * 100).toFixed(1)}% APR.`, bal >= dep], ["lease", "Lease it", `${money(lm)} a month, first month now. No deposit; hand it back any time for one month's fee.`, bal >= lm]]
+      .map(([k, n, d, ok]) => `<label style="flex-direction:row;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--ink);${ok ? "" : "opacity:.5"}"><input type="radio" name="buyHow" value="${k}" style="width:auto;margin-top:3px" ${ok ? "" : "disabled"} ${k === (bal >= x.price ? "cash" : bal >= dep ? "loan" : "lease") ? "checked" : ""}><span><b>${n}</b><br><span class="why">${d}${ok ? "" : " Not enough in the company account."}</span></span></label>`).join("")}</div>
+    <p class="why">Owned, financed and leased aircraft have lower running costs per hour than managed aircraft (you're not paying an owner), but checks, repairs and the monthly payments come out of the company account. Set a starting balance in Settings.</p>
+    <div class="row" style="margin-top:12px"><span class="sp"></span><button class="ghost" data-close>Cancel</button><button class="gold" data-buynext="${esc(x.id)}" data-buytype="${esc(x.used ? "" : x.type)}" ${bal >= Math.min(x.price, dep, lm) ? "" : "disabled"}>Next: register it</button></div>`); }
+function buyNext(id, type) { const how = (document.querySelector('input[name="buyHow"]:checked') || {}).value; if (!how) return toast("Choose how to pay."); const x = type ? {id: "new", type, year: new Date().getFullYear(), hours: 0, cycles: 0, cond: 100, loc: factOf(TYPES.find(t => t.name === type)), price: typePrice(TYPES.find(t => t.name === type)), reg: "", used: false} : mktList().find(l => l.id === id); if (!x) return;
+  closeModal(); acForm({reg: x.reg, type: x.type, base: x.loc}); PENDBUY = {...x, how};
+  const h = document.querySelector(".ov h2"); if (h) h.textContent = `Register your ${x.used ? "" : "new "}${x.type}`; const s = document.querySelector(".ov [data-saveac]"); if (s) s.textContent = how === "lease" ? "Sign the lease" : how === "loan" ? "Sign the finance" : "Buy it"; }
+acForm = (f => function () { PENDBUY = null; return f.apply(this, arguments); })(acForm);
+saveAc = (f => function (id) { const P = PENDBUY, before = ST.fleet.length; f.apply(this, arguments); if (!P || id || ST.fleet.length <= before) return; PENDBUY = null; const A = ST.fleet[ST.fleet.length - 1];
+  const dep = Math.round(P.price * .2), lm = leaseMonthly(P.price, P.used);
+  A.loc = P.loc; A.hours = P.hours; A.cycles = P.cycles; A.year = P.year; A.mx = null; mxS(A).cond = P.cond;
+  if (P.how === "cash") { A.own = {kind: "own", price: P.price, since: Date.now(), h0: P.hours}; book(-P.price, "buy", `Bought ${A.reg} (${P.type})`, A); }
+  if (P.how === "loan") { A.own = {kind: "loan", price: P.price, since: Date.now(), h0: P.hours, left: P.price - dep, monthly: loanMonthly(P.price - dep)}; book(-dep, "deposit", `Deposit on ${A.reg}`, A); }
+  if (P.how === "lease") { A.own = {kind: "lease", price: P.price, since: Date.now(), h0: P.hours, monthly: lm}; book(-lm, "lease", `First lease payment, ${A.reg}`, A); }
+  if (ST.mkt && ST.mkt.list) ST.mkt.list = ST.mkt.list.filter(l => l.id !== P.id); save(); render();
+  toast(`${A.reg} joins the fleet at ${A.loc}${A.loc !== A.base ? `. Ferry it to ${A.base} or take requests from where it is` : ""}.`); })(saveAc);
+function sellForm(id) { const A = ST.fleet.find(a => a.id === id); if (!A) return; const o = ownOf(A); if (ST.trips.some(t => t.ac === A.id && ["booked", "flying"].includes(t.status))) return toast(`${A.reg} has trips booked. Finish or cancel them first.`);
+  if (o.kind === "lease") return modal(`<h2>Return ${esc(A.reg)} to the lessor</h2><p>The return fee is one month's payment: <b>${money(o.monthly)}</b>.</p><div class="row"><span class="sp"></span><button class="ghost" data-close>Keep it</button><button class="red" data-sellgo="${A.id}">Return it</button></div>`);
+  const v = valueNow(A), pay = o.kind === "loan" ? Math.round(o.left) : 0;
+  modal(`<h2>Sell ${esc(A.reg)}</h2><p>A broker values it at <b>${money(v)}</b> (bought for ${money(o.price)}; condition ${Math.round(mxS(A).cond)}%, ${fmtN(A.hours || 0)} h).</p>${pay ? `<p>The loan of ${money(pay)} is paid off from the sale.</p>` : ""}<p>The company account receives <b class="${v - pay < 0 ? "bad" : ""}">${money(v - pay)}</b>.</p><div class="row"><span class="sp"></span><button class="ghost" data-close>Keep it</button><button class="red" data-sellgo="${A.id}">Sell it</button></div>`); }
+function sellGo(id) { const A = ST.fleet.find(a => a.id === id); if (!A) return; const o = ownOf(A);
+  if (o.kind === "lease") book(-o.monthly, "leaseend", `Returned ${A.reg} to the lessor`, A); else { const v = valueNow(A); book(v, "sale", `Sold ${A.reg}`, A); if (o.kind === "loan" && o.left > 0) book(-o.left, "payoff", `Loan paid off, ${A.reg}`, A); }
+  ST.fleet = ST.fleet.filter(a => a.id !== id); ST.offers = ST.offers.filter(x => x.ac !== id); if (ST.sel === id) ST.sel = ST.fleet[0] ? ST.fleet[0].id : null; save(); closeModal(); toast(`${A.reg} has left the fleet.`); render(); }
+// running cost per hour: managed aircraft pay the owner; your own aircraft only pay consumables and insurance (checks and repairs are booked separately)
+estCosts = (f => function (trip) { const c = f.apply(this, arguments); try { const A = ST.fleet.find(a => a.id === trip.ac), T = typeOf(A), k = ownOf(A || {}).kind, mx = Math.round(c.hours * T.rate * (k === "managed" ? 0.62 : 0.32)); c.total += mx - c.mx; c.mx = mx; } catch (e) {} return c; })(estCosts);
+
+// ---------- 7. empty legs ----------
+const elPrice = (t, L) => { const A = ST.fleet.find(a => a.id === t.ac), T = typeOf(A); return Math.round(L.blk / 60 * T.rate * .42 / 50) * 50; };
+const elLegs = () => ST.trips.filter(t => ["booked", "flying"].includes(t.status)).flatMap(t => t.legs.map((L, i) => ({t, L, i})).filter(x => x.L.pos && !x.L.done));
+function elTick(dt) { const now = Date.now(), evA = evActive().flatMap(e => e.apts);
+  elLegs().forEach(({t, L}) => { if (L.elOff || L.elSold || L.dep < now + HOUR) return; const p = .1 * (HUBS.has(L.b) || HUBS.has(L.a) ? 1.5 : 1) * (evA.includes(L.b) ? 2 : 1) * (L.blk > 90 ? 1.2 : 1);
+    if (Math.random() < p * dt / 3600) { const A = ST.fleet.find(a => a.id === t.ac), T = typeOf(A), pax = 1 + R(Math.max(1, Math.min(T.seats - 1, 5))), name = `${pick(["Mr", "Ms", "Mrs", "Dr"])} ${pick(FN)} ${pick(SN)}`;
+      L.elSold = {name, pax, price: elPrice(t, L), t: now}; L.pax = pax; save(); toast(`Empty leg sold: ${name} booked ${L.cs} ${L.a}–${L.b} for ${money(L.elSold.price)}.`); notify("Ember Aviation · empty leg sold", `${name}, ${pax} passenger${pax > 1 ? "s" : ""}: ${L.a} to ${L.b}, ${money(L.elSold.price)}.`); } }); }
+function elAfterLeg(t, L) {}
+
+// ---------- monthly payments, contracts, maintenance timers, empty-leg sales, event demand ----------
+function monthEnd() { const cur = monthKey(Date.now()); if (!ST.monthRun) { ST.monthRun = cur; save(); return; } let n = 0;
+  while (ST.monthRun < cur && n++ < 12) { const m = ST.monthRun, nd = new Date(m + "-01T00:00:00Z"); nd.setUTCMonth(nd.getUTCMonth() + 1); const nx = nd.toISOString().slice(0, 7);
+    ST.fleet.forEach(A => { const o = A.own; if (!o) return; if (o.kind === "lease") book(-o.monthly, "lease", `Lease payment, ${A.reg} (${nx})`, A);
+      if (o.kind === "loan" && o.left > 0) { const int = o.left * APR / 12, pay = Math.min(o.monthly, o.left + int); o.left = Math.max(0, o.left - (pay - int)); book(-pay, "loan", `Loan repayment, ${A.reg} (${nx})`, A); if (!o.left) { o.kind = "own"; toast(`${A.reg} is paid off: it's yours outright.`); } } });
+    contracts().forEach(K => { if (K.from > Date.parse(nx + "-01T00:00:00Z")) return; if (K.until < Date.parse(m + "-01T00:00:00Z")) return; const h = K.hrs[m] || 0, short = Math.max(0, K.minH - h);
+      if (short > 0) book(short * K.rate * .75, "contract", `${K.name}: ${short.toFixed(1)} unflown contract hours in ${m}`); if (K.retainer) book(K.retainer, "contract", `${K.name}: standby retainer, ${m}`); });
+    ST.monthRun = nx; }
+  contracts().forEach(K => { if (K.status === "active" && K.until < Date.now()) { K.status = "ended"; toast(`The contract with ${K.name} has ended.`); const c = clients()[K.key]; if (c && cliAvg(c) >= 4.2) { const T = typeOf(ST.fleet.find(a => a.reg === K.reg)); (ST.cofs = ST.cofs || []).push({id: Date.now() + R(1e4), key: K.key, name: K.name, op: K.op, reg: K.reg, minH: K.minH + 2, rate: K.rate, months: K.months, retainer: K.retainer, made: Date.now(), expires: Date.now() + 7 * DAY, renew: true}); } } });
+  ST.cofs = (ST.cofs || []).filter(o => o.expires > Date.now()); save(); }
+function contractReqs() { contracts().filter(K => K.status === "active" && K.until > Date.now()).forEach(K => { const A = ST.fleet.find(a => a.reg === K.reg) || ac(); if (!A || mxDown(A)) return;
+  if (ST.offers.some(o => o.client.key === K.key) || ST.trips.some(t => t.client.key === K.key && ["booked", "flying"].includes(t.status))) return; if (Date.now() - (K.lastReq != null ? K.lastReq : K.from - 3 * DAY + 2 * HOUR) < (2 + R(3)) * DAY) return;
+  const c = clients()[K.key] || {}; FORCECLI = {key: K.key, name: c.name || K.name, company: c.company || null, req: c.req}; const n = genOffers(1, A); FORCECLI = null; K.lastReq = Date.now(); save(); if (n) { const o = ST.offers[0]; toast(`Contract request from ${K.name}: ${o.legs[0].a} to ${o.legs[o.legs.length - 1].b}.`); notify("Ember Aviation · contract request", `${K.name}: ${o.legs[0].a} to ${o.legs[o.legs.length - 1].b} for ${o.reg}.`); } }); }
+let T06 = Date.now();
+function tick06() { if (!LOADED) return; const now = Date.now(), dt = Math.min(600, (now - T06) / 1000); T06 = now; let ch = false;
+  try { ST.fleet.forEach(A => { if (mxTickA(A)) ch = true; }); } catch (e) { console.error(e); }
+  try { monthEnd(); contractReqs(); elTick(dt); } catch (e) { console.error(e); }
+  try { if (ST.nextOffer && evActive().length && ST._evAdj !== ST.nextOffer) { ST.nextOffer = now + (ST.nextOffer - now) * .6; ST._evAdj = ST.nextOffer; } } catch (e) {}
+  if (ch && !document.querySelector(".ov")) render(); }
+setInterval(tick06, 20000); setTimeout(tick06, 3000);
+
+// ---------- new pages: Hangar, Market, Clients, Events ----------
+Object.assign(HI, {mx: '<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M10 17.5h4"/>', mkt: '<path d="M3.5 9h17l-1.4 10.2a2 2 0 0 1-2 1.8H6.9a2 2 0 0 1-2-1.8z"/><path d="M8.5 9 12 3.5 15.5 9"/><path d="M9.5 13.5h5"/>',
+  cli: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.6"/><path d="M15.8 14.2a5 5 0 0 1 6 4.8"/>', ev: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m12 12.6.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z"/>'});
+APPSH.splice(6, 0, ["mx", "Hangar", "mx", "#7C8796", "nav"], ["mkt", "Market", "mkt", "#C77D3A", "nav"], ["cli", "Clients", "cli", "#C2508C", "nav"], ["ev", "Events", "ev", "#3FA6E0", "nav"]);
+PAGES.push(["mx", "Hangar"], ["mkt", "Aircraft market"], ["cli", "Clients and contracts"], ["ev", "Events"]);
+{ const m = document.querySelector("main"); ["mx", "mkt", "cli", "ev"].forEach(k => { if (!$("pane-" + k)) m.insertAdjacentHTML("beforeend", `<section class="pane" id="pane-${k}"></section>`); }); }
+hBadge = (f => function (k) { if (k === "mx") { const n = ST.fleet.filter(mxDown).length; return n ? `<b class="gbad">${n}</b>` : ""; } if (k === "cli") { const n = (ST.cofs || []).length; return n ? `<b class="gbad">${n}</b>` : ""; } return f.apply(this, arguments); })(hBadge);
+const X06 = {mx: () => rMx(), mkt: () => rMkt(), cli: () => rCli(), ev: () => rEv()};
+{ const _r = render; render = function () { const p = PAGE; if (!LOADED || !X06[p]) return _r();
+  PAGE = "dash"; try { _r(); } finally { PAGE = p; } document.querySelectorAll(".pane").forEach(x => x.classList.toggle("on", x.id === "pane-" + p)); $("title").textContent = PAGES.find(x => x[0] === p)[1];
+  const m = document.querySelector("main"); if (LASTPAGE !== p) { m.classList.remove("anim"); void m.offsetWidth; m.classList.add("anim"); m.scrollTop = 0; LASTPAGE = p; } $("dock").innerHTML = dockHTML(); X06[p](); }; }
+const bar = (v, c) => `<div class="bar" style="margin:4px 0"><i style="width:${Math.max(0, Math.min(100, v))}%;background:${c || "var(--gold)"}"></i></div>`;
+function rMx() { const now = Date.now();
+  $("pane-mx").innerHTML = `<div class="card"><h2>Hangar</h2><p class="why">Checks come due by flying hours and landings. Hard landings and worn aircraft break more often. Aircraft that are grounded can't take requests or fly until they're fixed.</p></div>` + (ST.fleet.map(A => { const M = mxS(A), T = typeOf(A), at = A.loc || A.base, due = mxDue(A), down = M.down && M.down.until > now, h = A.hours || 0, c = A.cycles || 0;
+    const st = down ? `<span class="chip gold">In work</span>` : mxDown(A) ? `<span class="chip red">Grounded</span>` : due.length || M.mel.length ? `<span class="chip gold">Serviceable · items open</span>` : `<span class="chip ok">Serviceable</span>`;
+    return `<div class="card"><div class="row"><b style="font-family:Barlow;font-size:20px">${esc(A.reg)}</b><span class="why">${esc(T.name)} · at ${esc(at)}${MRO(at) ? "" : " (no maintenance facility)"}</span><span class="sp"></span>${st}</div>
+      <div class="grid g4" style="margin-top:10px"><div><small class="why">Condition</small><b style="display:block;font-family:Barlow;font-size:22px">${Math.round(M.cond)}%</b>${bar(M.cond, M.cond > 80 ? "var(--ok)" : M.cond > 60 ? "var(--amber)" : "var(--red)")}</div>
+        <div><small class="why">A-check (every ${MXA} h)</small><b style="display:block;font-family:Barlow;font-size:22px">${M.nextA - h > 0 ? `in ${Math.round(M.nextA - h)} h` : `${Math.round(h - M.nextA)} h overdue`}</b>${bar((1 - (M.nextA - h) / MXA) * 100)}</div>
+        <div><small class="why">C-check (every ${fmtN(MXC)} h)</small><b style="display:block;font-family:Barlow;font-size:22px">${M.nextC - h > 0 ? `in ${fmtN(M.nextC - h)} h` : `${Math.round(h - M.nextC)} h overdue`}</b>${bar((1 - (M.nextC - h) / MXC) * 100)}</div>
+        <div><small class="why">Tyres and brakes</small><b style="display:block;font-family:Barlow;font-size:22px">${M.nextT - c > 0 ? `${M.nextT - c} landings left` : `${c - M.nextT} landings over`}</b>${bar((1 - (M.nextT - c) / MXT) * 100)}</div></div>
+      ${down ? `<p><b>${esc(M.down.label)}</b>: ready ${dLocal(M.down.until, tzOf(at))} ${tLocal(M.down.until, tzOf(at))} local · ${money(M.down.cost)}</p>${bar((now - M.down.from) / (M.down.until - M.down.from) * 100, "var(--ok)")}` : ""}
+      ${M.aog.map(d => { const l = mxQuote(A, "aog", d.id), g = mxQuote(A, "gt", d.id); return `<div class="offer" style="border-color:var(--red)"><b class="bad">AOG: ${esc(d.n)}</b><div class="why">At ${esc(d.at)} since ${dLocal(d.t, tzOf(d.at))}.</div><div class="row" style="margin-top:8px"><button class="ghost" data-mxgo="${A.id}:aog:${d.id}" ${down ? "disabled" : ""}>Local repair · about ${Math.round(l.h)} h · ${money(l.cost)}</button><button class="gold" data-mxgo="${A.id}:gt:${d.id}" ${down ? "disabled" : ""}>Ember Engineering go-team · about ${Math.round(g.h)} h · ${money(g.cost)}</button></div></div>`; }).join("")}
+      ${M.mel.map(d => { const q = mxQuote(A, "mel", d.id), exp = d.until < now; return `<div class="offer"><b class="${exp ? "bad" : "warn"}">MEL: ${esc(d.n)}</b><div class="why">${exp ? "Deferral expired: the aircraft is grounded until it's fixed." : `Deferred until ${dLocal(d.until, tzOf(at))}.`}${d.pax ? ` Passengers will notice: ${esc(d.pax)}.` : ""}</div><div class="row" style="margin-top:8px"><button class="ghost" data-mxgo="${A.id}:mel:${d.id}" ${down ? "disabled" : ""}>Fix it here · about ${Math.round(q.h)} h · ${money(q.cost)}</button></div></div>`; }).join("")}
+      ${due.length ? `<div class="row" style="margin-top:8px">${due.map(d => { const q = mxQuote(A, d.k); return `<button class="${d.hard ? "gold" : "ghost"}" data-mxgo="${A.id}:${d.k}" ${down ? "disabled" : ""}>${d.hard ? "Overdue: " : d.over > 0 ? "Due: " : "Due soon: "}${esc(d.n)} · ${q.h < 48 ? Math.round(q.h) + " h" : Math.round(q.h / 24) + " days"} · ${money(q.cost)}</button>`; }).join("")}</div>` : ""}
+    </div>`; }).join("") || `<div class="card"><p class="why">No aircraft yet.</p></div>`); }
+function rMkt() { const L = mktList(), bal = balance(), q = MKTF.q.toLowerCase(), F = L.filter(l => (!q || l.type.toLowerCase().includes(q) || l.loc.toLowerCase().includes(q)) && (!MKTF.max || l.price <= MKTF.max));
+  $("pane-mkt").innerHTML = `<div class="grid g4"><div class="card stat"><small>Company balance</small><b>${money(bal)}</b></div><div class="card stat"><small>Aircraft you own or finance</small><b>${ST.fleet.filter(a => a.own && a.own.kind !== "lease").length}</b></div><div class="card stat"><small>Leased</small><b>${ST.fleet.filter(a => a.own && a.own.kind === "lease").length}</b></div><div class="card stat"><small>Managed for owners</small><b>${ST.fleet.filter(a => !a.own).length}</b></div></div>
+    <div class="card"><div class="row"><h2>For sale today</h2><span class="sp"></span><input id="mkQ" placeholder="Type or airport" value="${esc(MKTF.q)}" style="width:200px"><select id="mkMax" style="width:auto"><option value="0">Any price</option>${[5e6, 1e7, 2e7, 4e7, 8e7].map(v => `<option value="${v}" ${MKTF.max === v ? "selected" : ""}>Up to ${money(v)}</option>`).join("")}</select></div><p class="why">New listings every day. Prices depend on age, hours and condition.</p>
+    <div class="scroll"><table><thead><tr><th>Aircraft</th><th>Year</th><th class="n">Hours</th><th class="n">Condition</th><th>Location</th><th class="n">Price</th><th class="n">Lease / month</th><th></th></tr></thead><tbody>${F.map(l => `<tr><td><b>${esc(l.type)}</b><div class="why">${esc(l.reg)}</div></td><td>${l.year}</td><td class="n">${fmtN(l.hours)}</td><td class="n">${l.cond}%</td><td>${esc(l.loc)}<div class="why">${esc(where(l.loc))}</div></td><td class="n"><b>${money(l.price)}</b></td><td class="n">${money(leaseMonthly(l.price, true))}</td><td class="n"><button class="gold" data-buy="${esc(l.id)}">View</button></td></tr>`).join("") || `<tr><td colspan="8" class="why">Nothing matches.</td></tr>`}</tbody></table></div></div>
+    <div class="card"><h2>Order a new aircraft</h2><p class="why">Factory new, delivered at the manufacturer's delivery centre.</p><div class="row"><select id="mkNew" style="width:auto;min-width:280px">${TYPES.filter(t => t.rate).map(t => `<option>${esc(t.name)}</option>`).join("")}</select><span class="why" id="mkNewP"></span><span class="sp"></span><button class="gold" data-buynew>View</button></div></div>
+    <div class="card"><h2>Your aircraft</h2><table><thead><tr><th>Aircraft</th><th>How it's held</th><th class="n">Value now</th><th class="n">Monthly</th><th class="n">Loan left</th><th></th></tr></thead><tbody>${ST.fleet.map(A => { const o = ownOf(A); return `<tr><td><b>${esc(A.reg)}</b> <span class="why">${esc(typeOf(A).name)}</span></td><td>${OWNK[o.kind]}</td><td class="n">${o.price ? money(valueNow(A)) : "–"}</td><td class="n">${o.monthly ? money(o.monthly) : "–"}</td><td class="n">${o.left ? money(o.left) : "–"}</td><td class="n">${o.kind === "managed" ? `<span class="why">Remove it from Edit</span>` : `<button class="ghost" data-sell="${A.id}">${o.kind === "lease" ? "Return" : "Sell"}</button>`}</td></tr>`; }).join("")}</tbody></table></div>`;
+  const up = () => { const T = TYPES.find(t => t.name === $("mkNew").value); $("mkNewP").textContent = T ? `${money(typePrice(T))} · lease ${money(leaseMonthly(typePrice(T)))} a month · delivered at ${factOf(T)}` : ""; }; $("mkNew").addEventListener("change", up); up(); }
+function rCli() { const C = Object.values(clients()).sort((a, b) => (b.last || 0) - (a.last || 0)), K = contracts(), mk = monthKey(Date.now());
+  $("pane-cli").innerHTML = ((ST.cofs || []).length ? `<div class="card"><h2>Contract offers</h2>${ST.cofs.map(o => `<div class="offer"><div class="row"><b>${esc(o.name)}</b>${o.renew ? `<span class="chip">Renewal</span>` : ""}<span class="sp"></span><span class="why">answer by ${dLocal(o.expires, "Europe/London")}</span></div><p>${o.minH} guaranteed hours a month for ${o.months} months at ${money(o.rate)} an hour${o.retainer ? `, plus a ${money(o.retainer)} standby retainer each month` : ""}${o.reg ? `, flown on ${esc(o.reg)}` : ""}.</p><div class="row"><span class="sp"></span><button class="ghost" data-cdecl="${o.id}">Decline</button><button class="gold" data-cacc="${o.id}">Sign</button></div></div>`).join("")}</div>` : "")
+    + `<div class="card"><h2>Contracts</h2>${K.length ? `<table><thead><tr><th>Client</th><th>Runs</th><th class="n">Guaranteed</th><th class="n">This month</th><th class="n">Rate</th><th>Status</th></tr></thead><tbody>${K.slice().reverse().map(k => `<tr><td><b>${esc(k.name)}</b>${k.reg ? `<div class="why">${esc(k.reg)}</div>` : ""}</td><td>${dLocal(k.from, "Europe/London")} to ${dLocal(k.until, "Europe/London")}</td><td class="n">${k.minH} h/month</td><td class="n">${(k.hrs[mk] || 0).toFixed(1)} h ${k.status === "active" ? bar((k.hrs[mk] || 0) / k.minH * 100, "var(--ok)") : ""}</td><td class="n">${money(k.rate)}/h${k.retainer ? `<div class="why">+${money(k.retainer)}/month</div>` : ""}</td><td>${k.status === "active" ? `<span class="chip ok">Active</span>` : `<span class="chip">Ended</span>`}</td></tr>`).join("")}</tbody></table><p class="why">Unflown guaranteed hours are paid at 75% of the rate at the end of each month.</p>` : `<p class="why">Clients who fly with you three times (governments twice) and rate you 4.2 or better offer a contract.</p>`}</div>`
+    + `<div class="card"><h2>Clients</h2>${C.length ? `<div class="scroll"><table><thead><tr><th>Client</th><th class="n">Trips</th><th class="n">Rating</th><th class="n">Spent</th><th>Prefers</th><th>Last review</th></tr></thead><tbody>${C.map(c => `<tr><td><b>${esc(c.company && c.op !== "charter" ? c.company : c.name)}</b>${c.company && c.op === "charter" ? `<div class="why">${esc(c.company)}</div>` : ""}${c.lost ? ` <span class="chip red">Lost</span>` : activeContract(c.key) ? ` <span class="chip ok">Contract</span>` : ""}</td><td class="n">${c.trips}</td><td class="n">${STARS(Math.round(cliAvg(c) * 2) / 2)} ${cliAvg(c).toFixed(1)}</td><td class="n">${money(c.spend)}</td><td>${esc(prefReg(c) || "")}${c.req ? `<div class="why">${esc(c.req)}</div>` : ""}</td><td class="why" style="max-width:380px">${c.reviews && c.reviews[0] ? esc(c.reviews[0].text) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="why">Your clients appear here after their first trip.</p>`}</div>`; }
+function rEv() { const W = evWindows(400), now = Date.now();
+  $("pane-ev").innerHTML = `<div class="card"><h2>Events and seasons</h2><p class="why">From five days before an event until it ends, more requests head there and they pay more. Empty legs into event airports sell faster. Dates are approximate.</p></div>` + `<div class="grid g3">${W.map(e => { const on = now >= e.s - 5 * DAY && now <= e.f, live = now >= e.s && now <= e.f;
+    return `<div class="card" style="margin:0;${on ? "box-shadow:0 0 0 2px var(--gold)" : ""}"><div class="row"><b style="font-family:Barlow;font-size:18px">${esc(e.n)}</b><span class="sp"></span>${live ? `<span class="chip ok">On now</span>` : on ? `<span class="chip gold">Demand rising</span>` : `<span class="chip">in ${Math.ceil((e.s - now) / DAY)} days</span>`}</div><p style="margin:6px 0">${dRange(e.s, e.f)}</p><p class="why" style="margin:0">Prices +${Math.round((e.m - 1) * 100)}% · ${e.apts.slice(0, 4).map(k => `${k}${AP[k] ? ` (${esc(AP[k].c)})` : ""}`).join(", ")}</p></div>`; }).join("")}</div>`; }
+// ---------- requests: empty legs, events and contract offers; returning-client chips on each request ----------
+rReq = (f => function () { f(); try { const el = elLegs(), ev = evActive(), p = $("pane-req");
+  const top = (ev.length ? `<div class="card" style="background:linear-gradient(135deg,#F5ECDC,#fff);"><div class="row"><b style="font-family:Barlow;font-size:18px">${ev.map(e => esc(e.n)).join(" · ")}</b><span class="sp"></span><button class="ghost" data-nav="ev">All events</button></div><p class="why" style="margin:4px 0 0">Peak demand: more requests and higher prices to ${[...new Set(ev.flatMap(e => e.apts))].slice(0, 6).join(", ")}.</p></div>` : "")
+    + ((ST.cofs || []).length ? `<div class="card"><div class="row"><b>${ST.cofs.length} contract offer${ST.cofs.length > 1 ? "s" : ""} waiting</b><span class="sp"></span><button class="gold" data-nav="cli">Review</button></div></div>` : "")
+    + (el.length ? `<div class="card"><h2>Empty legs for sale</h2><p class="why">Positioning and ferry legs are offered at about 60% off. If someone books one, the fare goes to the company when the trip is complete.</p><table><thead><tr><th>Flight</th><th>Route</th><th>Departs</th><th class="n">Price</th><th>Status</th><th></th></tr></thead><tbody>${el.map(({t, L, i}) => `<tr><td><b>${esc(L.cs)}</b><div class="why">${esc(t.reg)}</div></td><td>${L.a} → ${L.b}</td><td>${dLocal(L.dep, tzOf(L.a))} ${tLocal(L.dep, tzOf(L.a))}</td><td class="n">${money(L.elSold ? L.elSold.price : elPrice(t, L))}</td><td>${L.elSold ? `<span class="chip ok">Sold: ${esc(L.elSold.name)}, ${L.elSold.pax} pax</span>` : L.elOff ? `<span class="chip">Not listed</span>` : L.dep < Date.now() + HOUR ? `<span class="chip">Closed</span>` : `<span class="chip gold">Listed</span>`}</td><td class="n">${L.elSold ? "" : `<button class="ghost" data-eltog="${t.id}:${i}">${L.elOff ? "List it" : "Withdraw"}</button>`}</td></tr>`).join("")}</tbody></table></div>` : "");
+  if (top) p.insertAdjacentHTML("afterbegin", top); } catch (e) { console.error(e); } })(rReq);
+offerHTML = (f => function (o) { let h = f(o); try { const C = o.client, c = clients()[C.key], chips = [];
+  if (c && c.trips) chips.push(`<span class="chip ok" title="${esc(c.reviews && c.reviews[0] ? c.reviews[0].text : "")}">Returning client · ${c.trips} trip${c.trips > 1 ? "s" : ""} · ${cliAvg(c).toFixed(1)}★${prefReg(c) ? ` · usually ${esc(prefReg(c))}` : ""}</span>`);
+  if (o.contract) chips.push(`<span class="chip navy">Contract · 5% contract rate</span>`); if (o.event) chips.push(`<span class="chip gold">${esc(o.event)} · peak price</span>`);
+  if (c && c.req && C.req === c.req) chips.push(`<span class="chip">Their usual: ${esc(c.req)}</span>`);
+  const A = ST.fleet.find(a => a.id === o.ac); if (A && mxS(A).mel.some(m => m.pax)) chips.push(`<span class="chip red" title="Fix it in the Hangar first">Open defect: passengers will notice</span>`);
+  if (chips.length) h = h.replace('<div style="margin:10px 0">', `<div class="row" style="margin-top:8px">${chips.join("")}</div><div style="margin:10px 0">`); } catch (e) {} return h; })(offerHTML);
+legsTable = (f => function (t, live) { let h = f.apply(this, arguments); try { const notes = []; t.legs.forEach(L => {
+    if (L.divFrom) notes.push(`<b>${esc(L.cs)}</b> diverted to ${L.b} (planned ${L.divFrom}).`); if (L.added) notes.push(`<b>${esc(L.cs)}</b> was added after the diversion.`);
+    (L.acars || []).forEach(m => notes.push(`<b>${esc(L.cs)}</b> ACARS: ${esc(m.txt)} → <i>${esc(m.choice)}</i>${m.auto ? " (no reply)" : ""}`));
+    if (L.elSold) notes.push(`<b>${esc(L.cs)}</b> empty leg sold to ${esc(L.elSold.name)} (${L.elSold.pax} pax) for ${money(L.elSold.price)}.`);
+    if (L.sat != null) notes.push(`<b>${esc(L.cs)}</b> passengers: ${L.sat}/100${(L.fb || []).length ? ` · ${esc(L.fb.map(x => (x[0] === "+" ? "✓ " : "✗ ") + x[1]).join(" · "))}` : ""}`); });
+  const A = ST.fleet.find(a => a.id === t.ac); if (live && A && mxDown(A)) notes.unshift(`<b class="bad">${esc(A.reg)} is grounded: ${esc(mxWhy(A))}.</b> Fix it in the Hangar before the next leg.`);
+  if (notes.length) h += `<div class="why" style="margin-top:8px;line-height:1.6">${notes.join("<br>")}</div>`; } catch (e) {} return h; })(legsTable);
+// ---------- fleet cards: status, ownership, sell; money: the company account ----------
+rFleet = (f => function () { f(); try { document.querySelectorAll("#pane-fleet .ac").forEach(el => { const A = ST.fleet.find(a => a.id === +el.dataset.sel); if (!A) return; const o = ownOf(A), M = mxS(A), down = mxDown(A);
+  const r = el.querySelectorAll(".row"), last = r[r.length - 1]; el.querySelector(".why").insertAdjacentHTML("afterend", `<div class="row" style="margin-top:6px"><span class="chip ${down ? "red" : "ok"}">${down ? esc(mxWhy(A)) : "Serviceable"}</span><span class="chip">${OWNK[o.kind]}</span><span class="why">Condition ${Math.round(M.cond)}%</span></div>`);
+  if (last && o.kind !== "managed") last.insertAdjacentHTML("beforeend", `<button class="ghost" data-sell="${A.id}">${o.kind === "lease" ? "Return lease" : "Sell"}</button>`); if (last && (down || mxDue(A).length || M.mel.length)) last.insertAdjacentHTML("beforeend", `<button class="ghost" data-nav="mx">Hangar</button>`); }); } catch (e) { console.error(e); } })(rFleet);
+rFin = (f => function () { f(); try { const s = document.querySelector("#pane-fin .stat b"); if (s) s.textContent = money(balance()); const L = ledger().slice().reverse(), byM = {}; ledger().forEach(x => { const k = monthKey(x.t); byM[k] = (byM[k] || 0) + x.amount; });
+  $("pane-fin").insertAdjacentHTML("beforeend", `<div class="card"><h2>Company account</h2><p class="why">Aircraft purchases and sales, loan and lease payments, checks and repairs, contract minimums. These are on top of the trip costs above, and the company balance includes them.</p>
+    ${Object.keys(byM).length ? `<div class="row" style="margin-bottom:8px">${Object.entries(byM).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6).map(([k, v]) => `<span class="chip ${v < 0 ? "red" : "ok"}">${new Date(k + "-01").toLocaleDateString("en-GB", {month: "short", year: "numeric"})}: ${money(v)}</span>`).join("")}</div>` : ""}
+    <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th>Aircraft</th><th class="n">Amount</th></tr></thead><tbody>${L.slice(0, 40).map(x => `<tr><td>${dLocal(x.t, "Europe/London")}</td><td>${esc(x.note || LEDK[x.kind] || x.kind)}<div class="why">${esc(LEDK[x.kind] || "")}</div></td><td>${esc(x.reg || "")}</td><td class="n ${x.amount < 0 ? "bad" : "ok"}">${money(x.amount)}</td></tr>`).join("") || `<tr><td colspan="4" class="why">Nothing yet.</td></tr>`}</tbody></table></div></div>`); } catch (e) { console.error(e); } })(rFin);
+// ---------- home: what's coming up ----------
+rHome = (f => function () { f(); try { const ev = evWindows(45).filter(e => e.f > Date.now()).slice(0, 3), w = document.querySelector("#pane-home .hwid"); if (!w || !ev.length) return;
+  w.insertAdjacentHTML("afterend", `<div class="hev">${ev.map(e => { const on = Date.now() >= e.s - 5 * DAY; return `<button class="gw hevi" data-nav="ev"><small>${Date.now() >= e.s ? "On now" : on ? "Demand rising" : `In ${Math.ceil((e.s - Date.now()) / DAY)} days`}</small><b>${esc(e.n)}</b><span class="dim">${dRange(e.s, e.f)} · +${Math.round((e.m - 1) * 100)}% · ${e.apts.slice(0, 3).join(", ")}</span></button>`; }).join("")}</div>`); } catch (e) {} })(rHome);
+document.head.insertAdjacentHTML("beforeend", `<style>.hev{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:-12px 0 28px}.hevi{min-height:0;text-align:left;font:inherit;padding:12px 16px}.hevi b{font-family:Barlow;font-size:17px;font-weight:600}@media(max-width:1000px){.hev{grid-template-columns:1fr}}@media(max-height:820px){.hev{margin:-8px 0 18px}}</style>`);
+document.addEventListener("click", e => { const g = s => e.target.closest(s); let b;
+  if ((b = g("[data-acx]"))) return acarsPick(+b.dataset.acx);
+  if (g("[data-mxopen]")) { closeModal(); return show("mx"); }
+  if ((b = g("[data-mxgo]"))) { const [id, w, x] = b.dataset.mxgo.split(":"); const A = ST.fleet.find(a => a.id === +id); if (A) mxStart(A, w, x ? +x : undefined); return; }
+  if ((b = g("[data-buy]"))) return buyForm(b.dataset.buy); if (g("[data-buynew]")) return buyForm(null, $("mkNew").value);
+  if ((b = g("[data-buynext]"))) return buyNext(b.dataset.buynext, b.dataset.buytype);
+  if ((b = g("[data-sell]"))) { e.stopPropagation(); return sellForm(+b.dataset.sell); } if ((b = g("[data-sellgo]"))) return sellGo(+b.dataset.sellgo);
+  if ((b = g("[data-cacc]"))) { closeModal(); return contractAccept(+b.dataset.cacc); } if ((b = g("[data-cdecl]"))) { closeModal(); return contractDecline(+b.dataset.cdecl); }
+  if ((b = g("[data-eltog]"))) { const [tid, i] = b.dataset.eltog.split(":").map(Number), t = byTrip(tid); if (t && t.legs[i]) { t.legs[i].elOff = !t.legs[i].elOff; save(); render(); } return; }
+}, true);
+document.addEventListener("input", e => { if (e.target.id === "mkQ") { MKTF.q = e.target.value; const pos = e.target.selectionStart; rMkt(); const q = $("mkQ"); q.focus(); q.setSelectionRange(pos, pos); } });
+document.addEventListener("change", e => { if (e.target.id === "mkMax") { MKTF.max = +e.target.value; rMkt(); } });

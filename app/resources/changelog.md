@@ -1,5 +1,24 @@
 # Ember Aviation changelog
 
+## 0.06
+
+- **Passengers react to how you fly.** Every leg is scored out of 100 for the landing rate, how hard the touchdown felt, turbulence and abrupt manoeuvring (measured from X-Plane), late departures, your choices in flight and any open cabin defects. The scores set the trip's star rating. Good trips earn tips of 2.5% to 5% (more from VIPs), and the client writes a review, shown when you complete the trip.
+- **Company messages in flight.** With X-Plane connected, ACARS messages pop up during the flight: a client asking to arrive early, a passenger feeling unwell, fog at the destination, the Wi-Fi failing, a celebration with no champagne, a request to stay an extra night. Each one asks for a decision. Diverting changes where the leg ends, and the app adds a leg back to where you were going. If you don't answer in 4 minutes, the crew decide.
+- **Maintenance and wear.** Each aircraft has a condition and comes due for an A-check (every 400 hours), a C-check (every 2,400 hours) and tyres and brakes (every 250 landings).
+  - Hard landings and a worn aircraft cause defects: some can be deferred for a few days (passengers may notice them), others ground the aircraft where it is.
+  - Choose a slower, cheaper local repair or the faster Ember Engineering go-team.
+  - A grounded aircraft can't take requests or log legs. The new Hangar shows everything.
+- **Buy, finance or lease aircraft.** The new Market lists used aircraft every day, priced by age, hours and condition. You can also order any type factory new. Pay cash, finance it (20% deposit, 10 years at 6.9%), or lease it month by month.
+  - Owned and leased aircraft cost less per hour than aircraft you manage for an owner, but checks, repairs and monthly payments come out of the company account.
+  - Sell an aircraft or return a lease at any time.
+  - Money now has a company account showing all of this.
+- **Empty-leg sales.** Positioning and ferry legs are put up for sale at about 60% off. When someone books one, they fly with you and the fare goes to the company. Manage them on the Requests page.
+- **Returning clients and contracts.** Happy clients come back, and the request shows how many trips they've flown, their rating, the aircraft they usually fly and their usual request. After three good trips (two for a government), a client offers a contract: guaranteed hours a month at a slightly lower rate, with extra requests. Unflown hours are paid at the end of the month, and governments add a standby retainer. Clients who keep getting poor trips stop booking. See them all in the new Clients app.
+- **Fairer prices for short hops.** Quotes now bill at least an hour for each passenger leg and pass landing and handling fees on to the client, as real operators do, so short trips no longer lose money.
+- **Big events drive demand.** These include Christmas and New Year, the World Economic Forum in Davos, the Super Bowl, ski weeks, Cheltenham, the Masters, Cannes, the Monaco Grand Prix, Royal Ascot, Wimbledon, summer in the Med, the Ryder Cup, the Las Vegas and Abu Dhabi Grands Prix and more.
+  - From five days before an event, more requests go there, at higher prices.
+  - The home screen shows what's coming up, and the new Events app lists the year.
+
 ## 0.05
 
 - **Callsign styles.** For a three-letter callsign such as GIA, choose how flights are numbered when you add or edit the aircraft:
