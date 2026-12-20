@@ -1311,3 +1311,95 @@ const typeSorted = () => TYPES.filter(t => t.rate).slice().sort((a, b) => MAKER(
 function typeOptions(sel) { const G = {}; typeSorted().forEach(t => (G[MAKER(t.name)] = G[MAKER(t.name)] || []).push(t)); return Object.entries(G).map(([m, L]) => `<optgroup label="${esc(m)}">${L.map(t => `<option value="${esc(t.name)}" ${t.name === sel ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</optgroup>`).join(""); }
 acForm = (f => function () { f.apply(this, arguments); try { const s = $("fType"); if (!s || s.dataset.sorted) return; const v = s.value; s.innerHTML = typeOptions(v) + `<option value="__custom" ${v === "__custom" ? "selected" : ""}>Another type (enter its numbers)</option>`; s.value = v; s.dataset.sorted = 1; } catch (e) {} })(acForm);
 rMkt = (f => function () { f.apply(this, arguments); try { const s = $("mkNew"); if (s) { const v = s.value; s.innerHTML = typeOptions(v); s.value = v; s.dispatchEvent(new Event("change")); } } catch (e) {} })(rMkt);
+
+// =====================================================================
+// 0.11: live map: your X-Plane aircraft, its track and planned route, the flight's numbers, the fleet and bookings
+// =====================================================================
+DR.hdg = "sim/flightmodel/position/true_psi";
+XP.trail = []; XP.trailLeg = null;
+const toRad = d => d * Math.PI / 180, toDeg = r => r * 180 / Math.PI;
+function gcPts(a, b, n) { const [la1, lo1, la2, lo2] = [a[0], a[1], b[0], b[1]].map(toRad), d = 2 * Math.asin(Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2)); if (d < 1e-6) return [a, b]; const out = [];
+  for (let i = 0; i <= n; i++) { const f = i / n, A = Math.sin((1 - f) * d) / Math.sin(d), B = Math.sin(f * d) / Math.sin(d), x = A * Math.cos(la1) * Math.cos(lo1) + B * Math.cos(la2) * Math.cos(lo2), y = A * Math.cos(la1) * Math.sin(lo1) + B * Math.cos(la2) * Math.sin(lo2), z = A * Math.sin(la1) + B * Math.sin(la2); out.push([toDeg(Math.atan2(z, Math.hypot(x, y))), toDeg(Math.atan2(y, x))]); }
+  for (let i = 1; i < out.length; i++) { while (out[i][1] - out[i - 1][1] > 180) out[i][1] -= 360; while (out[i][1] - out[i - 1][1] < -180) out[i][1] += 360; } return out; }
+const brg = (la1, lo1, la2, lo2) => { const p1 = toRad(la1), p2 = toRad(la2), dl = toRad(lo2 - lo1); return (toDeg(Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl))) + 360) % 360; };
+// the track: a point every few seconds while X-Plane is connected and moving
+xpTick = (f => function () { const r = f.apply(this, arguments); try { const v = XP.v, now = Date.now(); if (v.lat == null) return r; const legKey = XP.leg ? `${XP.leg.tid}:${XP.leg.i}` : null;
+  if (legKey !== XP.trailLeg) { if (legKey) XP.trail = []; XP.trailLeg = legKey; if (PAGE === "live") setTimeout(liveStatic, 0); }
+  const kt = (v.gs || 0) * 1.943844, last = XP.trail[XP.trail.length - 1];
+  if (kt > 2 && (!last || now - last[3] > 4000)) { if (last) XP.trk = brg(last[0], last[1], v.lat, v.lon); XP.trail.push([v.lat, v.lon, v.alt || 0, now]); if (XP.trail.length > 4000) XP.trail.splice(0, 500); }
+  if (PAGE === "live" && now - (XP.liveT || 0) > 1000) { XP.liveT = now; liveUpdate(); } } catch (e) {} return r; })(xpTick);
+let LM = null, LML = {}, LFOLLOW = true, LFIT = false;
+const planeSVG = (c, s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}"><path d="M10.2 21 12 19.6l1.8 1.4v-1.6L12.9 18v-4.6l7.6 2.4v-1.7l-7.6-4.8V4.6a.9.9 0 0 0-1.8 0v4.7L3.5 14.1v1.7l7.6-2.4V18l-.9 1.4z" fill="${c}" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
+const liveLeg = () => { if (XP.leg) { const t = byTrip(XP.leg.tid); if (t) return {t, i: XP.leg.i, L: t.legs[XP.leg.i], live: true}; } const n = nextLeg(); return n ? {t: n.t, i: n.i, L: n.L, live: false} : null; };
+function rLive() { const p = $("pane-live"); if (!p) return;
+  if (!$("liveMap")) { p.innerHTML = `<div class="lmw"><div id="liveMap"></div><div class="lmside"><div class="card" id="lmFlight"></div><div class="card"><div class="row"><h2 style="font-size:16px;margin:0">Fleet</h2><span class="sp"></span><label class="lmck"><input type="checkbox" id="lmShowBk" checked> Booked flights</label></div><div id="lmFleet"></div></div></div>
+      <div class="lmbar"><button class="ghost" id="lmFollow"></button><button class="ghost" id="lmFit">Whole flight</button><button class="ghost" id="lmAll">Whole fleet</button></div></div>`;
+    if (LM) { try { LM.remove(); } catch (e) {} LM = null; } }
+  if (!LM && typeof L !== "undefined") { LM = L.map("liveMap", {worldCopyJump: true, zoomControl: true}).setView([50, 0], 4); LML = {}; liveTiles(); LML.fleet = L.layerGroup().addTo(LM); LML.bk = L.layerGroup().addTo(LM); LML.route = L.layerGroup().addTo(LM);
+    LML.trail = L.polyline([], {color: "#D9A441", weight: 3.5, opacity: .95}).addTo(LM); LM.on("dragstart", () => { if (LFOLLOW) { LFOLLOW = false; liveBtns(); } }); LFIT = true; }
+  setTimeout(() => { if (LM) LM.invalidateSize(); }, 60); liveStatic(); liveUpdate(); liveBtns(); }
+function liveTiles() { const dark = document.documentElement.dataset.theme === "dark", key = dark ? "d" : "l"; if (LML.tk === key) return; if (LML.tiles) LM.removeLayer(LML.tiles); LML.tk = key; let fails = 0;
+  const t = L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${dark ? "Dark" : "Light"}_Gray_Base/MapServer/tile/{z}/{y}/{x}`, {maxZoom: 16, attribution: "Esri"});
+  t.on("tileerror", () => { if (++fails === 4 && LML.tiles === t) { LM.removeLayer(t); LML.tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18, attribution: "© OpenStreetMap"}).addTo(LM); } }); LML.tiles = t.addTo(LM); }
+const aptMark = (k, c, big) => { const a = AP[k]; return L.marker([a.la, a.lo], {icon: L.divIcon({className: "lmapt", html: `<span style="--c:${c}" class="${big ? "big" : ""}">${k}</span>`, iconSize: null})}).bindTooltip(`${k} · ${esc(a.n)}, ${esc(where(k))}`); };
+function liveStatic() { if (!LM) return; liveTiles(); LML.fleet.clearLayers(); LML.bk.clearLayers(); LML.route.clearLayers(); const ll = liveLeg(), showBk = !$("lmShowBk") || $("lmShowBk").checked;
+  // other aircraft where they are parked
+  ST.fleet.forEach(A => { const k = A.loc || A.base, a = AP[k]; if (!a || (ll && ll.live && ll.t.ac === A.id)) return; const s = acStat(A);
+    L.marker([a.la, a.lo], {icon: L.divIcon({className: "lmac", html: `<div class="lmacb"><i style="background:${s[0]}"></i>${esc(A.reg)}</div>`, iconSize: null, iconAnchor: [0, 0]})}).bindTooltip(`${esc(A.reg)} · ${esc(typeOf(A).name)} · ${s[1]} at ${k}`).on("click", () => { ST.sel = A.id; save(); render(); }).addTo(LML.fleet); });
+  // booked flights, dashed
+  if (showBk) ST.trips.filter(t => ["booked", "flying"].includes(t.status)).forEach(t => t.legs.forEach((x, i) => { if (x.done || (ll && ll.t === t && ll.i === i)) return; const a = AP[x.a], b = AP[x.b]; if (!a || !b) return;
+    L.polyline(gcPts([a.la, a.lo], [b.la, b.lo], 48), {color: x.pos ? "#9AA3BA" : "#4C8DF6", weight: 2, opacity: .7, dashArray: "6 7"}).bindTooltip(`${esc(x.cs)} ${x.a}→${x.b} · ${esc(t.reg)} · ${dLocal(x.dep, tzOf(x.a))} ${tLocal(x.dep, tzOf(x.a))}${x.pos ? " · positioning" : ""}`).addTo(LML.bk); }));
+  // the current or next leg
+  if (ll && AP[ll.L.a] && AP[ll.L.b]) { const a = AP[ll.L.a], b = AP[ll.L.b], gc = gcPts([a.la, a.lo], [b.la, b.lo], 96); L.polyline(gc, {color: "#141E3C", weight: 6, opacity: .25}).addTo(LML.route); L.polyline(gc, {color: ll.live ? "#B08A45" : "#4C8DF6", weight: 2.5, opacity: .9, dashArray: ll.live ? null : "8 6"}).addTo(LML.route);
+    aptMark(ll.L.a, "#141E3C", true).addTo(LML.route); aptMark(ll.L.b, "#B08A45", true).addTo(LML.route); if (ll.L.divFrom && AP[ll.L.divFrom]) aptMark(ll.L.divFrom, "#D7262E").addTo(LML.route); LML.gc = gc; } else LML.gc = null;
+  // the fleet list beside the map
+  const fl = $("lmFleet"); if (fl) fl.innerHTML = ST.fleet.slice().sort((x, y) => x.reg.localeCompare(y.reg)).map(A => { const s = acStat(A), k = A.loc || A.base; return `<button class="lmrow ${A === ac() ? "on" : ""}" data-lmac="${A.id}"><i style="background:${s[0]}"></i><b>${esc(A.reg)}</b><span>${esc(typeOf(A).name)}</span><span class="why">${k}</span></button>`; }).join("") || `<p class="why">No aircraft yet.</p>`;
+  if (LFIT) { LFIT = false; liveFit(); } }
+function liveFit(all) { if (!LM) return; const pts = []; const ll = liveLeg();
+  if (!all && ll && AP[ll.L.a] && AP[ll.L.b]) { pts.push([AP[ll.L.a].la, AP[ll.L.a].lo], [AP[ll.L.b].la, AP[ll.L.b].lo]); if (XP.ok && XP.v.lat != null) pts.push([XP.v.lat, XP.v.lon]); (LML.gc || []).forEach(p => pts.push(p)); }
+  else ST.fleet.forEach(A => { const a = AP[A.loc || A.base]; if (a) pts.push([a.la, a.lo]); });
+  if (XP.ok && XP.v.lat != null && !pts.length) pts.push([XP.v.lat, XP.v.lon]);
+  if (pts.length > 1) LM.fitBounds(pts, {padding: [40, 40], maxZoom: 9}); else if (pts.length) LM.setView(pts[0], 8); }
+function liveBtns() { const b = $("lmFollow"); if (b) { b.textContent = LFOLLOW ? "Following the aircraft" : "Follow the aircraft"; b.className = LFOLLOW && XP.ok ? "gold" : "ghost"; b.disabled = !XP.ok; } }
+function liveUpdate() { if (!LM || !$("liveMap")) return; const v = XP.v, on = XP.ok && v.lat != null, ll = liveLeg(), box = $("lmFlight");
+  if (on) { const hdg = v.hdg != null ? +v.hdg : (XP.trk || 0), ic = L.divIcon({className: "lmme", html: `<div style="transform:rotate(${hdg}deg)">${planeSVG("#B08A45", 34)}</div>`, iconSize: [34, 34], iconAnchor: [17, 17]});
+    if (!LML.me) LML.me = L.marker([v.lat, v.lon], {icon: ic, zIndexOffset: 1000}).addTo(LM); else { LML.me.setLatLng([v.lat, v.lon]); LML.me.setIcon(ic); }
+    LML.trail.setLatLngs(XP.trail.map(p => [p[0], p[1]]).concat([[v.lat, v.lon]])); if (LFOLLOW) LM.panTo([v.lat, v.lon], {animate: true, duration: .8}); }
+  else if (LML.me) { LM.removeLayer(LML.me); LML.me = null; }
+  if (!box) return; const kt = (v.gs || 0) * 1.943844, alt = Math.round((v.alt || 0) * 3.28084), phase = {parked: "Parked", taxi: "Taxiing", air: "Airborne", landed: "Landed", unknown: "Connected", off: "Off"}[XP.phase] || XP.phase;
+  if (!ll && !on) { box.innerHTML = `<h2 style="font-size:16px">Live flight</h2><p class="why">No flight booked and X-Plane isn't connected. Accept a request, then fly it in X-Plane to see it here live.</p>`; return; }
+  const L_ = ll && ll.L, dTo = on && L_ && AP[L_.b] ? nmTo(L_.b, v.lat, v.lon) : null, tot = L_ ? nm(L_.a, L_.b) : 0, prog = dTo != null && tot ? Math.max(0, Math.min(1, 1 - dTo / tot)) : 0, eta = dTo != null && kt > 60 ? Date.now() + dTo / kt * HOUR : null;
+  const stat = (k, x) => `<div><small>${k}</small><b>${x}</b></div>`;
+  box.innerHTML = `<div class="row" style="margin-bottom:6px"><h2 style="font-size:16px;margin:0">${ll && ll.live ? "Live flight" : on ? "X-Plane live" : "Next flight"}</h2><span class="sp"></span><span class="chip ${on ? "ok" : ""}">${on ? phase : "X-Plane off"}</span></div>
+    ${L_ ? `<div class="lmroute"><div><b>${L_.a}</b><small>${esc(cityOf(L_.a))}</small></div><div class="lmmid"><span>${esc(L_.cs)} · ${esc(ll.t.reg)}</span><div class="bar"><i style="width:${(prog * 100).toFixed(1)}%"></i></div><span class="why">${fmtN(tot)} nm · ${hm(L_.blk)} planned</span></div><div style="text-align:right"><b>${L_.b}</b><small>${esc(cityOf(L_.b))}</small></div></div>` : ""}
+    ${on ? `<div class="lmstats">${stat("Altitude", `${fmtN(alt)} ft`)}${stat("Ground speed", `${Math.round(kt)} kt`)}${stat("Vertical speed", `${v.vs != null ? (v.vs > 0 ? "+" : "") + fmtN(v.vs) : "–"} fpm`)}${stat("Heading", `${String(Math.round(v.hdg != null ? +v.hdg : (XP.trk || 0)) % 360).padStart(3, "0")}°`)}${dTo != null ? stat("To go", `${fmtN(dTo)} nm`) : ""}${eta ? stat("ETA", `${tLocal(eta, tzOf(L_.b))} local`) : ""}${v.fuel != null ? stat("Fuel", `${fmtN(v.fuel)} kg`) : ""}${XP.last ? stat("Last landing", `${XP.last.fpm} fpm`) : ""}</div>`
+      : `<p class="why" style="margin:8px 0 0">${L_ ? `Departs ${dLocal(L_.dep, tzOf(L_.a))} ${tLocal(L_.dep, tzOf(L_.a))} local. ` : ""}Connect X-Plane (Settings) to see your aircraft move.</p>`}
+    ${ll && ll.t.client && ll.t.client.pl ? `<p class="why" style="margin:8px 0 0">${ll.t.client.pl.length} on board · ${esc(ll.t.client.leadName || pName(ll.t.client.pl[0]))}</p>` : ""}`; liveBtns(); }
+// page, icon and dock
+PAGES.push(["live", "Live map"]); X06.live = () => rLive();
+{ const m = document.querySelector("main"); if (!$("pane-live")) m.insertAdjacentHTML("beforeend", `<section class="pane" id="pane-live"></section>`); }
+Object.assign(HI, {live: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/><circle cx="16.5" cy="10" r="1.6" fill="currentColor"/>'});
+APPSH.splice(2, 0, ["live", "Live map", "live", "#2E9E8F", "nav"]); DOCK.splice(3, 0, "live");
+document.head.insertAdjacentHTML("beforeend", `<style>
+.lmw{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;height:calc(100vh - 250px);min-height:420px}
+#liveMap{border-radius:18px;height:100%;background:#dfe3ea;z-index:0}.lmside{overflow:auto;display:flex;flex-direction:column;gap:0}.lmside .card{margin-bottom:12px}
+@media(max-width:1000px){.lmw{grid-template-columns:1fr;height:auto}#liveMap{height:58vh}}
+.lmbar{position:absolute;left:12px;bottom:12px;z-index:500;display:flex;gap:8px}.lmbar button{box-shadow:0 2px 10px rgba(10,20,40,.2)}.lmbar .ghost{background:var(--card)}
+.lmapt span{display:inline-block;transform:translate(-50%,-50%);background:var(--c);color:#fff;font:700 11px Barlow,Inter,sans-serif;padding:2px 6px;border-radius:7px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap}.lmapt span.big{font-size:12.5px;padding:3px 8px}
+.lmacb{display:inline-flex;align-items:center;gap:5px;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);color:#16203A;font:600 11px Inter,sans-serif;padding:2px 7px 2px 5px;border-radius:9px;box-shadow:0 1px 5px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer}.lmacb i{width:8px;height:8px;border-radius:50%}
+.lmme div{filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transition:transform .8s linear}
+.lmroute{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin:6px 0 10px}.lmroute b{font-family:Barlow;font-size:22px;display:block}.lmroute small{color:var(--mute);font-size:11.5px}.lmmid{text-align:center;font-size:12.5px}.lmmid .bar{margin:4px 0}
+.lmstats{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.lmstats small{display:block;color:var(--mute);font-size:11.5px}.lmstats b{font-family:Barlow;font-size:19px}
+.lmrow{display:flex;align-items:center;gap:8px;width:100%;background:transparent;color:var(--ink);padding:7px 6px;border-radius:9px;text-align:left;font-weight:500;font-size:13px}.lmrow:hover{background:var(--fill)}.lmrow.on{box-shadow:inset 3px 0 0 var(--gold)}.lmrow i{width:8px;height:8px;border-radius:50%;flex:none}.lmrow b{font-family:Barlow;min-width:70px}.lmrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lmrow .why{flex:none}
+.lmck{flex-direction:row;align-items:center;gap:6px;color:var(--ink)}.lmck input{width:auto}
+[data-theme=dark] #liveMap{background:#1b2236}
+</style>`);
+document.addEventListener("click", e => { const t = e.target;
+  if (t.closest("#lmFollow")) { LFOLLOW = !LFOLLOW; liveBtns(); if (LFOLLOW) liveUpdate(); return; }
+  if (t.closest("#lmFit")) { LFOLLOW = false; liveBtns(); liveFit(); return; } if (t.closest("#lmAll")) { LFOLLOW = false; liveBtns(); liveFit(true); return; }
+  const r = t.closest("[data-lmac]"); if (r) { const A = ST.fleet.find(a => a.id === +r.dataset.lmac), a = A && AP[A.loc || A.base]; if (a && LM) { LFOLLOW = false; liveBtns(); LM.setView([a.la, a.lo], 8); } if (A) { ST.sel = A.id; save(); liveStatic(); acPickLabel(); } } });
+document.addEventListener("change", e => { if (e.target.id === "lmShowBk") liveStatic(); });
+// leaving the page keeps the map; coming back refreshes the routes and the fleet
+show = (f => function (p) { if (p === "live") LFIT = !XP.ok; return f.apply(this, arguments); })(show);
+// redraw when X-Plane connects or disconnects
+xpPill = (f => function () { const r = f.apply(this, arguments); try { if (PAGE === "live" && XP._lmOk !== XP.ok) { XP._lmOk = XP.ok; liveStatic(); liveUpdate(); } } catch (e) {} return r; })(xpPill);

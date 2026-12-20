@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.9.0",
-  "displayVersion": "0.10",
+  "version": "1.10.0",
+  "displayVersion": "0.11",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 1942473,
-  "sha256": "1d751d9bf30ca7ca2f1d789a0d81c5bcbf52d07cdf74368b68f1a3b9d3d7d781",
-  "notes": "Passenger lists and trip briefs; aircraft types in A-Z order",
+  "size": 1958924,
+  "sha256": "818cb7d1b11fb74824187b4c56b0f629a55848aa1afde52fe0f6e16600da93fa",
+  "notes": "Live map",
   "released": "2026-12-20"
 }

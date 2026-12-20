@@ -1,5 +1,17 @@
 # Ember Aviation changelog
 
+## 0.11
+
+- **Live map.** A new Live map app, on the home screen and in the dock, shows your flight as you fly it in X-Plane.
+  - Your aircraft moves along the map, turning with its heading, and draws its track behind it, over the great-circle route of the leg you're flying.
+  - The departure and destination are marked, and a diverted leg also shows the original destination.
+  - A live panel shows the callsign and route, progress, altitude, ground speed, vertical speed, heading, distance to go, the arrival time in local time at the destination, fuel, the last landing rate and who's on board.
+  - Before you fly, it shows your next booked leg.
+  - Every other aircraft in the fleet is shown where it's parked, coloured by status. Click one to select it.
+  - Booked flights are drawn as dashed routes (grey for positioning legs), and you can hide them.
+  - "Following the aircraft" keeps the map centred on you. Drag the map to look around, or use "Whole flight" and "Whole fleet" to zoom out.
+  - The map follows the light and dark themes.
+
 ## 0.10
 
 - **Passenger lists.** Every request now names each passenger with their title (Mr, Mrs, Ms, Miss, Master or Dr), age and role. For example:
