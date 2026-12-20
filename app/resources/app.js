@@ -324,3 +324,87 @@ function tick() { if (!LOADED) return; const now = Date.now(); let ch = false;
   setInterval(tick, 20000); setTimeout(tick, 1500);
   if (DESK) { setTimeout(() => checkUpdates(false), 4000); setInterval(() => checkUpdates(false), 6 * 3600000); Neutralino.events.on("windowClose", async () => { await saveNow(); Neutralino.app.exit(); }); }
 })();
+
+// ==================== 0.02: X-Plane live connection, settings drawer, "What's new" pop-up ====================
+// ---------- X-Plane 12 web API (port 8086): dataref ids over REST, live values over a WebSocket ----------
+const XP = {ws: null, ok: false, ids: {}, v: {}, ver: "v1", retry: 0, vsBuf: [], phase: "off", leg: null, last: null};
+const DR = {lat: "sim/flightmodel/position/latitude", lon: "sim/flightmodel/position/longitude", alt: "sim/flightmodel/position/elevation", gs: "sim/flightmodel/position/groundspeed", vs: "sim/flightmodel/position/vh_ind_fpm",
+  gnd: "sim/flightmodel/failures/onground_any", agl: "sim/flightmodel/position/y_agl", g: "sim/flightmodel/forces/g_nrml", fuel: "sim/flightmodel/weight/m_fuel_total", tail: "sim/aircraft/view/acf_tailnum"};
+async function getJSON(url) {
+  try { const r = await fetch(url, {headers: {Accept: "application/json"}}); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  catch (e) { if (!DESK) throw e; const out = await Neutralino.os.execCommand(`curl -g -s -f -m 10 -H "Accept: application/json" "${url}"`); if (out.exitCode !== 0 || !out.stdOut) throw new Error("not reachable"); return JSON.parse(out.stdOut); } }
+const simS = () => (ST.sim = Object.assign({auto: true, port: 8086, log: true}, ST.sim || {}));
+async function xpConnect() {
+  clearTimeout(XP.retry); if (XP.ws) return; const S = simS(), port = Math.max(1, Math.min(65535, parseInt(S.port, 10) || 8086)), base = `http://localhost:${port}`;
+  try { try { const c = await getJSON(`${base}/api/capabilities`), v = c && c.api && c.api.versions; XP.ver = v && v.length ? v[v.length - 1] : "v1"; } catch (e) { XP.ver = "v1"; }
+    const list = await getJSON(`${base}/api/${XP.ver}/datarefs?${Object.values(DR).map(n => "filter[name]=" + n).join("&")}`); XP.ids = {};
+    (list.data || []).forEach(d => { const k = Object.keys(DR).find(k => DR[k] === d.name); if (k) XP.ids[d.id] = k; }); if (!Object.keys(XP.ids).length) throw new Error("no datarefs");
+  } catch (e) { xpPill(); return xpRetry(); }
+  const ws = new WebSocket(`ws://localhost:${port}/api/${XP.ver}`); XP.ws = ws; let opened = false;
+  const to = setTimeout(() => { if (!opened) { ws.onclose = null; try { ws.close(); } catch (e) {} XP.ws = null; xpRetry(); } }, 5000);
+  ws.onopen = () => { opened = true; clearTimeout(to); XP.ok = true; XP.phase = "unknown"; XP.vsBuf = []; ws.send(JSON.stringify({req_id: 1, type: "dataref_subscribe_values", params: {datarefs: Object.keys(XP.ids).map(id => ({id: +id}))}})); toast("Connected to X-Plane."); xpPill(); };
+  ws.onmessage = ev => { let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; } if (msg.type !== "dataref_update_values") return;
+    for (const [id, val] of Object.entries(msg.data || {})) { const k = XP.ids[id]; if (!k) continue; XP.v[k] = k === "tail" ? (() => { try { return atob(val).replace(/\0.*$/s, "").trim(); } catch (e) { return ""; } })() : (Array.isArray(val) ? val[0] : val); }
+    xpTick(); };
+  ws.onclose = () => { clearTimeout(to); const was = XP.ok; XP.ws = null; XP.ok = false; if (was) toast("Lost the connection to X-Plane."); xpPill(); xpRetry(); };
+  ws.onerror = () => {}; }
+function xpRetry() { clearTimeout(XP.retry); if (simS().auto && !XP.ws) XP.retry = setTimeout(xpConnect, 8000); }
+function xpDisconnect() { simS().auto = false; save(); clearTimeout(XP.retry); if (XP.ws) { const w = XP.ws; XP.ws = null; XP.ok = false; w.onclose = null; try { w.close(); } catch (e) {} } xpPill(); }
+const nmTo = (k, la, lo) => { const A = AP[k]; if (!A) return 1e9; const r = Math.PI / 180, d = Math.sin((A.la - la) * r / 2) ** 2 + Math.cos(la * r) * Math.cos(A.la * r) * Math.sin((A.lo - lo) * r / 2) ** 2; return 3440.065 * 2 * Math.asin(Math.min(1, Math.sqrt(d))); };
+const nearestApt = (la, lo) => { let b = null, bd = 1e9; for (const k in AP) { const d = nmTo(k, la, lo); if (d < bd) { bd = d; b = k; } } return [b, bd]; };
+// the next leg waiting to be flown on any booked trip
+function nextLegs() { return ST.trips.filter(t => ["booked", "flying"].includes(t.status)).map(t => { const i = t.legs.findIndex(L => !L.done); return i < 0 ? null : {t, i, L: t.legs[i]}; }).filter(Boolean); }
+// flight phases: parked → taxi out (off blocks) → airborne → landed (landing rate) → parked at the destination (on blocks) → leg logged
+function xpTick() {
+  const v = XP.v, now = Date.now(); if (v.lat == null || v.gs == null) return; const kt = v.gs * 1.943844, gnd = !!v.gnd, S = simS();
+  if (!gnd) { XP.vsBuf.push([now, v.vs || 0]); XP.vsBuf = XP.vsBuf.filter(x => now - x[0] < 600); }   // the last moment before the wheels touch, not the flare before it
+  if (XP.phase === "unknown") XP.phase = gnd ? (kt < 2 ? "parked" : "taxi") : "air";
+  if (gnd && kt > 3 && XP.phase === "parked") { XP.phase = "taxi"; const cand = nextLegs().filter(x => nmTo(x.L.a, v.lat, v.lon) < 5);
+    if (cand.length && !XP.leg) { const c = cand.sort((a, b) => a.L.dep - b.L.dep)[0]; XP.leg = {tid: c.t.id, i: c.i, off: now, fuel0: v.fuel || 0}; toast(`Off blocks: ${c.L.cs} ${c.L.a} → ${c.L.b}.`); if (c.t.status === "booked") { c.t.status = "flying"; save(); } } }
+  if (!gnd && kt > 50 && XP.phase !== "air") { XP.phase = "air"; if (XP.leg) XP.leg.toff = now; }
+  if (gnd && XP.phase === "air") { const fpm = Math.round(Math.abs(Math.min(0, ...XP.vsBuf.map(x => x[1]), v.vs || 0))); XP.phase = "landed"; XP.vsBuf = [];
+    const [apt] = nearestApt(v.lat, v.lon); XP.last = {fpm, g: v.g ? +v.g.toFixed(2) : null, apt, t: now}; if (XP.leg) { XP.leg.fpm = fpm; XP.leg.landApt = apt; XP.leg.g = XP.last.g; }
+    toast(`Touchdown at ${apt}: ${fpm} fpm${XP.last.g ? `, ${XP.last.g} g` : ""} · ${fpm < 120 ? "smooth" : fpm < 250 ? "good" : fpm < 400 ? "firm" : "hard"} landing.`); }
+  if (gnd && XP.phase === "landed" && kt < 1) { XP.parkT = XP.parkT || now; if (now - XP.parkT > 30000) { XP.phase = "parked"; XP.parkT = 0; xpOnBlocks(); } } else if (kt >= 1) XP.parkT = 0;
+  if (gnd && XP.phase === "taxi" && kt < 1 && !XP.leg) XP.phase = "parked";
+  const lp = $("xpLive"); if (lp && !document.hidden && now - (XP.lastDraw || 0) > 1000) { XP.lastDraw = now; lp.innerHTML = xpLiveHTML(); } }
+function xpOnBlocks() { const X = XP.leg; XP.leg = null; if (!X) return; const t = byTrip(X.tid); if (!t) return; const L = t.legs[X.i]; if (!L || L.done) return;
+  if (nmTo(L.b, XP.v.lat, XP.v.lon) > 5) { toast(`Parked at ${X.landApt || "another airport"}, not ${L.b}: mark the leg yourself if you diverted.`); return; }
+  const act = Math.max(5, Math.round((Date.now() - X.off) / 60000)), fuel = X.fuel0 && XP.v.fuel ? Math.max(0, Math.round(X.fuel0 - XP.v.fuel)) : 0;
+  if (!simS().log) { toast(`On blocks at ${L.b}: ${hm(act)} block, ${X.fpm || "–"} fpm. Mark the leg flown when you're ready.`); return; }
+  legFlown(t.id, X.i, act, X.fpm || 0, fuel, `Logged from X-Plane: landed at ${X.fpm} fpm${X.g ? `, ${X.g} g` : ""}`); toast(`${L.cs} logged from X-Plane: ${hm(act)} block, ${X.fpm} fpm, ${fmtN(fuel)} kg fuel.`); notify("Ember Aviation · leg logged", `${L.cs} ${L.a}–${L.b}: ${hm(act)} block, landed at ${X.fpm} fpm.`); }
+function xpLiveHTML() { const v = XP.v; if (!XP.ok) return `<span class="why">X-Plane isn't connected. ${simS().auto ? "Looking for it on port " + simS().port + "…" : "Connect it in Settings."}</span>`;
+  const ph = {parked: "Parked", taxi: "Taxiing", air: "Airborne", landed: "Landed, taxiing in", unknown: "Connected"}[XP.phase] || "Connected", L = XP.leg && byTrip(XP.leg.tid) ? byTrip(XP.leg.tid).legs[XP.leg.i] : null;
+  return `<div class="row"><span class="chip ok">X-Plane live</span>${v.tail ? `<span class="chip">${esc(v.tail)}</span>` : ""}<b>${ph}</b>${L ? `<span class="why">on ${esc(L.cs)} ${L.a} → ${L.b}</span>` : ""}<span class="sp"></span><span class="why">${fmtN((v.alt || 0) * 3.28084)} ft · ${fmtN((v.gs || 0) * 1.943844)} kt GS · ${fmtN(v.vs || 0)} fpm${XP.last ? ` · last landing ${XP.last.fpm} fpm at ${XP.last.apt}` : ""}</span></div>`; }
+function xpPill() { const p = $("xpPill"); if (!p) return; p.className = "chip " + (XP.ok ? "ok" : simS().auto ? "red" : ""); p.textContent = XP.ok ? `X-Plane: connected${XP.v.tail ? " · " + XP.v.tail : ""}` : simS().auto ? "X-Plane: not found" : "X-Plane: off"; }
+
+// ---------- settings: a drawer that slides out over the page ----------
+document.head.insertAdjacentHTML("beforeend", `<style>
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--bg);box-shadow:-18px 0 50px rgba(10,14,28,.25);transform:translateX(105%);transition:transform .28s ease;z-index:40;overflow:auto;padding:22px 20px}
+#drawer.on{transform:none}#drawerBg{position:fixed;inset:0;background:rgba(10,14,28,.35);z-index:39;opacity:0;pointer-events:none;transition:opacity .28s}#drawerBg.on{opacity:1;pointer-events:auto}
+#drawer .card{margin-bottom:12px}#drawer .grid.g2{grid-template-columns:1fr}
+#xpPill{cursor:pointer}</style>`);
+document.body.insertAdjacentHTML("beforeend", `<div id="drawerBg" data-closedrawer></div><div id="drawer" role="dialog" aria-label="Settings"><div class="row" style="margin-bottom:12px"><h2 style="font-size:22px">Settings</h2><span class="sp"></span><button class="ghost" data-closedrawer aria-label="Close settings">Close ✕</button></div><div id="drawerBody"></div></div>`);
+{ const top = document.querySelector(".top"); top.insertBefore(Object.assign(document.createElement("span"), {id: "xpPill", className: "chip", title: "Simulator connection: open Settings"}), $("acSel")); top.insertAdjacentHTML("beforeend", `<button class="ghost" data-opendrawer aria-label="Settings">⚙ Settings</button>`); }
+function openDrawer() { rSet(); $("drawerBody").innerHTML = simCardHTML() + $("pane-set").innerHTML; $("pane-set").innerHTML = ""; $("drawer").classList.add("on"); $("drawerBg").classList.add("on"); }
+function closeDrawer() { $("drawer").classList.remove("on"); $("drawerBg").classList.remove("on"); }
+function simCardHTML() { const S = simS(); return `<div class="card"><h2>X-Plane live</h2><p class="why">Connects to X-Plane 12's built-in web API. Off blocks, take-off, touchdown (with your landing rate) and on blocks are picked up automatically, and each leg is logged when you park at its destination.</p>
+  <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="xAuto" style="width:auto" ${S.auto ? "checked" : ""}> Connect automatically</label>
+  <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);margin-top:6px"><input type="checkbox" id="xLog" style="width:auto" ${S.log ? "checked" : ""}> Log legs automatically when I park at the destination</label>
+  <label style="margin-top:8px">Web API port<input id="xPort" type="number" value="${+S.port || 8086}"></label><div class="row" style="margin-top:10px"><button class="${XP.ok || XP.ws ? "ghost" : "gold"}" data-xp>${XP.ok || XP.ws ? "Disconnect" : "Connect now"}</button><span class="why" id="xpWhy">${XP.ok ? "Connected." : "In X-Plane 12: Settings › Network › enable the web API (port 8086)."}</span></div></div>`; }
+const _show = show; show = function (p) { if (p === "set") return openDrawer(); return _show(p); };
+document.addEventListener("click", e => { if (e.target.closest("[data-opendrawer]") || e.target.closest("#xpPill")) return openDrawer(); if (e.target.closest("[data-closedrawer]")) return closeDrawer();
+  if (e.target.closest("[data-xp]")) { if (XP.ok || XP.ws) xpDisconnect(); else { simS().auto = true; save(); xpConnect(); } setTimeout(() => { if ($("drawer").classList.contains("on")) openDrawer(); }, 300); } }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDrawer(); closeModal(); } });
+document.addEventListener("change", e => { const t = e.target, S = simS(); if (t.id === "xAuto") { S.auto = t.checked; save(); if (S.auto) xpConnect(); else xpDisconnect(); } if (t.id === "xLog") { S.log = t.checked; save(); } if (t.id === "xPort") { S.port = +t.value || 8086; save(); xpDisconnect(); S.auto = true; xpConnect(); } });
+// the Settings page is now the drawer; keep the rest of the drawer in step after a change
+{ const _r = render; render = function () { if (PAGE === "set") PAGE = "dash"; _r(); xpPill(); if (PAGE === "trips") { const c = $("pane-trips"); if (c && !$("xpLive")) c.insertAdjacentHTML("afterbegin", `<div class="card" id="xpLive">${xpLiveHTML()}</div>`); } if ($("drawer") && $("drawer").classList.contains("on") && !document.activeElement.closest("#drawer")) openDrawer(); }; }
+
+// ---------- "What's new" after every update: every section above the version you had ----------
+whatsNew = async function () { const v = DISPVER(); if (!ST.lastVer) { ST.lastVer = v; save(); return; } if (ST.lastVer === v) return; const prev = ST.lastVer; ST.lastVer = v; save();
+  try { const md = await (await fetch("changelog.md", {cache: "no-store"})).text(), all = md.split(/\n## /).slice(1), out = [];
+    for (const s of all) { const h = s.split("\n")[0].trim(); if (h === prev) break; out.push(s); }
+    const known = all.some(x => x.split("\n")[0].trim() === prev), sec = known && out.length ? out : all.slice(0, 1);   // from a version not in the list (such as 1.00): just the newest changes
+    if (sec.length) modal(`<h2>What's new in Ember Aviation ${esc(v)}</h2>${sec.map(s => `<h3>${esc(s.split("\n")[0])}</h3><ul>${s.split("\n").filter(l => /^\s*- /.test(l)).map(l => `<li style="margin-bottom:6px">${esc(l.replace(/^\s*- /, "").replace(/\*\*/g, ""))}</li>`).join("")}</ul>`).join("")}<div class="row"><span class="sp"></span><button class="gold" data-close>Got it</button></div>`); } catch (e) {} };
+if (DESK) setTimeout(() => { if (simS().auto) xpConnect(); else xpPill(); }, 2500); else setTimeout(xpPill, 500);
+setInterval(() => { const lp = $("xpLive"); if (lp && !XP.ok) lp.innerHTML = xpLiveHTML(); }, 5000);

@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.0.0",
-  "displayVersion": "1.00",
+  "version": "1.1.0",
+  "displayVersion": "0.02",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 818810,
-  "sha256": "76ccfc66b740d848a2679f0df81d2ac24191baf059b1c6593b8854a4850d0292",
-  "notes": "First release",
+  "size": 833770,
+  "sha256": "fb3ed1d93292b186d1314a821c7d53a82e9c7624c082b0563bd55a6680202fc3",
+  "notes": "X-Plane live connection with landing rate detection; settings drawer; What's new pop-up",
   "released": "2026-12-20"
 }
