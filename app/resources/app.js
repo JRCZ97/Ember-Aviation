@@ -1136,3 +1136,34 @@ document.addEventListener("click", e => { const g = s => e.target.closest(s); le
 }, true);
 document.addEventListener("input", e => { if (e.target.id === "mkQ") { MKTF.q = e.target.value; const pos = e.target.selectionStart; rMkt(); const q = $("mkQ"); q.focus(); q.setSelectionRange(pos, pos); } });
 document.addEventListener("change", e => { if (e.target.id === "mkMax") { MKTF.max = +e.target.value; rMkt(); } });
+
+// =====================================================================
+// 0.08: the aircraft form shows the chosen type's figures and updates them when the type changes;
+// adjust any figure to match your own aircraft
+// =====================================================================
+const PF = [["cKt", "kt"], ["cRange", "range"], ["cSeats", "seats"], ["cRw", "to"], ["cLd", "ld"], ["cBurn", "burn"], ["cRate", "rate"]];
+const pfOf = T => { const P = perf(T); return {kt: P.kt, range: P.range, seats: P.seats, to: P.to, ld: P.ld, burn: P.burn, rate: P.rate}; };
+acForm = (f => function (A) { f.apply(this, arguments); A = A || {}; const box = $("fCustom"), sel = $("fType"); if (!box || !sel || $("fPfHead")) return;
+  const C = A.custom || {}, base = C.base && TYPES.find(t => t.name === C.base);
+  if (base) { sel.value = base.name; }
+  if ($("fPerf")) $("fPerf").style.display = "none";
+  box.hidden = false; box.style.gridTemplateColumns = "repeat(auto-fit,minmax(128px,1fr))"; box.insertAdjacentHTML("beforebegin", `<div class="row" id="fPfHead" style="margin:4px 0 -2px"><b style="font-size:13px">Performance</b><span class="why" id="fPfNote"></span><span class="sp"></span><button class="ghost" id="fPfReset" type="button" hidden style="padding:4px 10px;font-size:12px">Use the standard figures</button></div>`);
+  const nameL = $("cName").closest("label"), icaoL = $("cIcao").closest("label"), cur = () => { const o = {}; PF.forEach(([id, k]) => o[k] = +$(id).value || 0); return o; };
+  let edited = !!base;
+  const fill = T => { const v = pfOf(T); PF.forEach(([id, k]) => { $(id).value = v[k]; }); };
+  const note = () => { const ty = sel.value, T = TYPES.find(t => t.name === ty), custom = ty === "__custom"; nameL.style.display = icaoL.style.display = custom ? "" : "none";
+    const diff = T && PF.some(([id, k]) => Math.round(+$(id).value || 0) !== Math.round(pfOf(T)[k]));
+    $("fPfNote").textContent = custom ? "Enter your type's figures." : diff ? `Adjusted from the standard ${T.name}.` : `Standard figures for the ${T.name}. Change any of them to match your aircraft.`; $("fPfReset").hidden = custom || !diff; };
+  if (!base && sel.value !== "__custom") { const T = TYPES.find(t => t.name === sel.value); if (T) fill(T); }
+  if (base) PF.forEach(([id, k]) => { if (C[k] != null) $(id).value = C[k]; });
+  sel.addEventListener("change", () => { box.hidden = false; const T = TYPES.find(t => t.name === sel.value); if (T) fill(T); else { $("cName").value = ""; $("cIcao").value = ""; } edited = false; note(); });
+  PF.forEach(([id]) => $(id).addEventListener("input", () => { edited = true; note(); }));
+  $("fPfReset").addEventListener("click", () => { const T = TYPES.find(t => t.name === sel.value); if (T) fill(T); edited = false; note(); });
+  note(); })(acForm);
+// a listed type with adjusted figures is saved as that type with your numbers
+saveAc = (f => function (id) { const sel = $("fType"), T = sel && TYPES.find(t => t.name === sel.value); let over = null;
+  if (T && $("cKt")) { const v = pfOf(T); if (PF.some(([i, k]) => Math.round(+$(i).value || 0) !== Math.round(v[k]))) { over = T.name; sel.insertAdjacentHTML("beforeend", `<option value="__custom" id="fTmpC"></option>`); sel.value = "__custom"; $("cName").value = T.name; $("cIcao").value = T.icao || ""; } }
+  const reg = $("fReg").value.trim().toUpperCase(), n0 = ST.fleet.length; f.apply(this, arguments);
+  const A = id ? ST.fleet.find(a => a.id === +id) : (ST.fleet.length > n0 ? ST.fleet.find(a => a.reg === reg) : null);
+  if (A) { if (over && A.custom) A.custom.base = over; save(); render(); }
+  else if (over && sel) { sel.value = over; const t = $("fTmpC"); if (t) t.remove(); } })(saveAc);

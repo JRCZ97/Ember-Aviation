@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.6.0",
-  "displayVersion": "0.07",
+  "version": "1.7.0",
+  "displayVersion": "0.08",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 1907330,
-  "sha256": "31932f01519f0b0bef9c378d396b9be90aecf0d12bd8ddf3095370e3de129cf4",
-  "notes": "Events banner readable in the dark theme",
+  "size": 1911616,
+  "sha256": "404f87f21a2aa77073c025e77cca10c0638ed8c4d3e8c710e574d1340d17df13",
+  "notes": "Aircraft form shows and updates each type's figures",
   "released": "2026-12-20"
 }

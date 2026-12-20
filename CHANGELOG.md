@@ -1,5 +1,12 @@
 # Ember Aviation changelog
 
+## 0.08
+
+- **Aircraft figures follow the type.** When you add or edit an aircraft, the form now always shows its performance: cruise speed, range, seats, take-off distance, landing distance, fuel burn and charter rate. Choosing a different type fills in that type's figures straight away.
+  - Change any figure to match your own aircraft (for example fewer seats or a different charter rate). It's saved as that type with your numbers, and routes use them.
+  - "Use the standard figures" puts them back.
+  - "Another type" keeps the current figures as a starting point for your own.
+
 ## 0.07
 
 - **Fixed:** the events banner on the Requests page was unreadable in the dark theme.
