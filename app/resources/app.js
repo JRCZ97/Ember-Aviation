@@ -667,3 +667,91 @@ document.addEventListener("click", e => {
 }, true);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && PAGE !== "home" && !document.querySelector(".ov") && !($("drawer") && $("drawer").classList.contains("on"))) show("home"); });
 setInterval(() => { try { if (!LOADED) return; $("sbar").innerHTML = sbarHTML(); if (PAGE === "home" && !document.querySelector(".ov")) { const a = document.activeElement; if (!a || !a.closest || !a.closest("#pane-home")) rHome(); } $("dock").innerHTML = dockHTML(); } catch (e) {} }, 20000);
+
+// =====================================================================
+// 0.05: callsign styles (GIA1, GIA21, GIA101, GIA1001, GIA23F, GIA3FY, GIA45FG)
+// picked to suit who is flying; a restart button once an update is installed
+// =====================================================================
+const CSF = [["n1", "GIA1", "1 digit"], ["n2", "GIA21", "2 digits"], ["n3", "GIA101", "3 digits"], ["n4", "GIA1001", "4 digits"], ["n2a", "GIA23F", "2 digits and a letter"], ["n1aa", "GIA3FY", "1 digit and 2 letters"], ["n2aa", "GIA45FG", "2 digits and 2 letters"]];
+const CSF_ALL = CSF.map(f => f[0]);
+const csLet = () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[R(24)];
+const csDig = (n, lo) => { lo = lo || 1; let s = String(lo + R(9 - lo + 1)); while (s.length < n) s += R(10); return s; };
+// one random flight number in a style; the top principal always gets 1
+function csMakeF(f, top) {
+  if (top) return f === "n1" ? "1" : f === "n2" ? "10" : f === "n3" ? "100" : f === "n4" ? "1000" : f === "n2a" ? "10A" : f === "n1aa" ? "1AA" : "10AA";
+  return f === "n1" ? String(2 + R(8)) : f === "n2" ? csDig(2) : f === "n3" ? String(200 + R(800)) : f === "n4" ? csDig(4) : f === "n2a" ? csDig(2) + csLet() : f === "n1aa" ? csDig(1) + csLet() + csLet() : csDig(2) + csLet() + csLet(); }
+// which styles suit which flight, best first
+const CSPREF = {top: ["n1", "n2", "n3"], gov: ["n3", "n2", "n4", "n2a"], vip: ["n3", "n2", "n2a", "n4"], business: ["n2a", "n1aa", "n2aa", "n3"], private: ["n1aa", "n2a", "n2aa", "n3"], sport: ["n2aa", "n1aa", "n2a", "n3"], tour: ["n2aa", "n1aa", "n2a", "n3"], charter: ["n3", "n4", "n2a"], pos: ["n4", "n3", "n2aa", "n2a"]};
+const csTop = C => !!C && (C.kind === "gov" || C.op === "gov") && /President|Prime Minister/i.test(C.name || "") && !/Vice|Deputy/i.test(C.name || "");
+function csClass(C, L) { if (L && L.pos) return "pos"; if (!C) return "charter"; if (csTop(C)) return "top"; const op = C.op || "charter";
+  if (C.kind === "gov" || op === "gov") return "gov"; if (op === "corporate" || (C.kind === "business" && C.company && Math.random() < .5)) return "business"; if (op === "private") return "private"; if (op === "sport" || C.kind === "sport") return "sport"; if (op === "tour" || C.kind === "tour") return "tour"; if (C.vip) return "vip"; return "charter"; }
+const csFmts = A => { const f = (A && Array.isArray(A.csFmt) ? A.csFmt : CSF_ALL).filter(x => CSF_ALL.includes(x)); return f.length ? f : CSF_ALL; };
+function csFor(A, cls, used) { const c = csClean(A.cs), ok = csFmts(A), pref = CSPREF[cls] || CSPREF.charter, f = pref.find(x => ok.includes(x)) || ok[0];
+  if (cls === "top") return c + csMakeF(f, true);
+  for (let i = 0; i < 30; i++) { const best = pref.filter(x => ok.includes(x)).slice(0, 2), s = c + csMakeF(best.length > 1 && Math.random() < .15 ? best[1] : f, false); if (!used.has(s) && !/^[A-Z]{3}1$/.test(s)) return s; }
+  return c + csMakeF(f, false); }
+const csAuto = A => !!A && A.csMode === "auto" && csNumbered(csClean(A.cs));
+// ferry flights and anything else that asks for a callsign without a client
+nextCS = (f => function (A, n) { if (!csAuto(A)) return f(A, n); const used = new Set(); return Array.from({length: n}, () => { const s = csFor(A, "pos", used); used.add(s); return s; }); })(nextCS);
+makeTrip = (f => function (A) { const t = f.apply(this, arguments); try { if (t && csAuto(A)) { const used = new Set(); let topCs = null;
+  t.legs.forEach(L => { const cls = csClass(t.client, L); if (cls === "top") { L.cs = topCs = topCs || csFor(A, "top", used); return; } L.cs = csFor(A, cls, used); used.add(L.cs); }); } } catch (e) { console.error(e); } return t; })(makeTrip);
+const csAutoTxt = A => { const c = csClean(A && A.cs) || "GIA", ok = csFmts(A), ex = cls => { const f = (CSPREF[cls]).find(x => ok.includes(x)) || ok[0]; return cls === "top" ? c + csMakeF(f, true) : c + (CSF.find(x => x[0] === f)[1].slice(3)); };
+  return `Matched to the flight: ${ex("top")} for a president or prime minister, ${ex("gov")} for ministers and VIPs, ${ex("business")} for company flights, ${ex("sport")} for teams and tours, ${ex("pos")} for empty positioning legs.`; };
+acForm = (f => function (A) { f(A); A = A || {}; const n = $("fCsN"); if (!n || $("fCsM")) return; const lab = n.closest("label"), fm = csFmts(A);
+  lab.insertAdjacentHTML("beforebegin", `<label id="fCsMW">Flight numbers<select id="fCsM"><option value="seq">Running numbers (GIA101, GIA102, GIA103…)</option><option value="auto" ${A.csMode === "auto" ? "selected" : ""}>Random, matched to who is flying</option></select></label>`);
+  lab.insertAdjacentHTML("afterend", `<div id="fCsF" style="display:flex;flex-wrap:wrap;gap:6px 14px">${CSF.map(([k, ex, d]) => `<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px" title="${d}"><input type="checkbox" value="${k}" style="width:auto" ${fm.includes(k) ? "checked" : ""}><span data-csx="${k}">${ex}</span></label>`).join("")}</div>`);
+  const upd = () => { const c = csClean($("fCs").value), num = csNumbered(c), auto = num && $("fCsM").value === "auto";
+    $("fCsMW").style.display = num ? "flex" : "none"; lab.style.display = num && !auto ? "flex" : "none"; $("fCsF").style.display = auto ? "flex" : "none";
+    document.querySelectorAll("#fCsF [data-csx]").forEach(s => s.textContent = (c || "GIA") + CSF.find(x => x[0] === s.dataset.csx)[1].slice(3));
+    if (auto) { const ok = [...document.querySelectorAll("#fCsF input:checked")].map(i => i.value); $("fCsP").textContent = ok.length ? csAutoTxt({cs: c, csFmt: ok}) : "Tick at least one style."; } };
+  ["fCs", "fCsN"].forEach(id => $(id).addEventListener("input", upd)); $("fCsM").addEventListener("change", upd); $("fCsF").addEventListener("change", upd); upd(); })(acForm);
+saveAc = (f => function (id) { const m = $("fCsM") ? $("fCsM").value : null, fm = $("fCsF") ? [...document.querySelectorAll("#fCsF input:checked")].map(i => i.value) : null, reg = $("fReg").value.trim().toUpperCase(), c = $("fCs") ? csClean($("fCs").value) : "";
+  if (m === "auto" && csNumbered(c) && fm && !fm.length) return toast("Tick at least one callsign style.");
+  const before = ST.fleet.length; f(id); const A = id ? ST.fleet.find(a => a.id === +id) : ST.fleet.find(a => a.reg === reg);
+  if (A && m && (id || ST.fleet.length > before)) { A.csMode = m; if (fm) A.csFmt = fm; save(); render(); } })(saveAc);
+rFleet = (f => function () { f(); document.querySelectorAll("#pane-fleet .ac").forEach(el => { const A = ST.fleet.find(a => a.id === +el.dataset.sel); if (!csAuto(A)) return; el.querySelectorAll('.chip[title="Callsign"]').forEach(ch => { ch.textContent = `${csClean(A.cs)} · matched`; ch.title = csAutoTxt(A); }); }); })(rFleet);
+rHome = (f => function () { f(); try { const A = ac(); if (csAuto(A)) { const d = document.querySelector('#pane-home .gw[data-nav="fleet"] .dim'); if (d) d.innerHTML = d.innerHTML.replace(new RegExp("^" + csClean(A.cs) + "\\d+ next"), `${csClean(A.cs)} · matched callsigns`); } } catch (e) {} })(rHome);
+
+// ---------- restart button after an update ----------
+document.head.insertAdjacentHTML("beforeend", `<style>
+#updBar{position:fixed;z-index:45;top:50px;left:50%;transform:translate(-50%,calc(-100% - 80px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.3,1),visibility 0s .35s;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:20px;color:#fff;max-width:calc(100vw - 30px);
+  background:linear-gradient(150deg,rgba(40,56,104,.82),rgba(20,30,60,.86));backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 18px 44px rgba(3,8,26,.45)}
+#updBar.on{transform:translate(-50%,0);visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.3,1)}#updBar b{font-family:Barlow;font-size:17px;display:block}#updBar span{font-size:12.5px;color:rgba(255,255,255,.78)}
+#updBar .gold{white-space:nowrap}#updBar .ghost{background:rgba(255,255,255,.14);color:#fff}
+.sbx.upd{background:rgba(217,182,110,.35);border-color:rgba(243,221,166,.7)}
+</style>`);
+document.body.insertAdjacentHTML("beforeend", `<div id="updBar" role="alertdialog" aria-live="polite" aria-label="Update ready"><div style="display:flex;align-items:center;gap:12px"><span style="display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(217,182,110,.35);color:#fff">${hic("upd", 22)}</span><div><b id="updBarT">Update installed</b><span>Restart Ember Aviation to finish. Your trips and logbook are saved.</span></div></div><button class="gold" data-restartnow>Restart now</button><button class="ghost" data-updlater>Later</button></div>`);
+function updShow() { if (!installed) return; $("updBarT").textContent = `Ember Aviation ${installed} is installed`; $("updBar").classList.add("on"); }
+async function restartNow() { const b = document.querySelector("[data-restartnow]"); if (b) { b.disabled = true; b.textContent = "Restarting…"; } try { await saveNow(); } catch (e) {} try { if (DESK) await Neutralino.app.restartProcess(); else location.reload(); } catch (e) { location.reload(); } }
+// replaces the old automatic restart: the pilot chooses when
+autoRestart = function () { updShow(); try { render(); } catch (e) {} };
+sbarHTML = (f => function () { const h = f(); return installed ? h.replace('<div class="sbr">', `<div class="sbr"><span class="sbx upd" data-restartnow title="Restart to finish the update">${hic("upd", 15)} Restart to update</span>`) : h; })(sbarHTML);
+checkUpdates = (f => async function (manual) { const r = await f.apply(this, arguments); try { if (installed) { const u = $("updStatus"); if (u && !u.querySelector("[data-restartnow]")) u.insertAdjacentHTML("beforeend", ` <button class="gold" data-restartnow style="margin-left:8px">Restart now</button>`); } } catch (e) {} return r; })(checkUpdates);
+document.addEventListener("click", e => { if (e.target.closest("[data-restartnow]")) { e.preventDefault(); e.stopPropagation(); restartNow(); return; } if (e.target.closest("[data-updlater]")) { $("updBar").classList.remove("on"); toast("The update finishes the next time you open Ember Aviation, or tap Restart to update at the top."); } }, true);
+rSet = (f => function () { f(); try { if (installed) { const u = $("updStatus"); if (u) u.innerHTML = `Version ${esc(installed)} is installed. <button class="gold" data-restartnow style="margin-left:8px">Restart now</button>`; } } catch (e) {} })(rSet);
+// ---------- fleet: group by operator or type ----------
+document.head.insertAdjacentHTML("beforeend", `<style>
+.fgseg{display:inline-flex;background:var(--fill);border-radius:12px;padding:3px;gap:2px}.fgseg button{background:transparent;color:var(--mute);padding:6px 12px;border-radius:9px;font-weight:600;font-size:13px}.fgseg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,30,60,.12)}
+.fgrp{margin-top:14px}.fgh{display:flex;align-items:center;gap:10px;width:100%;background:transparent;color:var(--ink);padding:8px 4px;border-bottom:1px solid var(--line);border-radius:0;text-align:left}
+.fgh b{font-family:Barlow;font-size:17px}.fgh .why{font-weight:500}.fgh .car{margin-left:auto;transition:transform .2s;color:var(--mute)}.fgrp.shut .car{transform:rotate(-90deg)}.fgrp.shut .grid{display:none}.fgrp .grid{margin-top:12px}
+</style>`);
+const FGK = {op: ["Operator", A => (A.company || "").trim() || "No operator set"], type: ["Type", A => typeOf(A).name]};
+rFleet = (f => function () { f(); try {
+  const card = document.querySelector("#pane-fleet .card"), grid = card && card.querySelector(".grid.g3"); if (!card || !grid || !ST.fleet.length) return;
+  const g = ST.set.fleetGroup || "none", shut = ST.set.fleetShut = ST.set.fleetShut || {};
+  const hdr = card.querySelector(".row"); if (hdr && !$("fgSeg")) hdr.querySelector(".sp").insertAdjacentHTML("afterend", `<span class="why">Group by</span><div class="fgseg" id="fgSeg" role="group" aria-label="Group the fleet by">${[["none", "None"], ["op", "Operator"], ["type", "Type"]].map(([k, n]) => `<button data-fgroup="${k}" class="${k === g ? "on" : ""}" aria-pressed="${k === g}">${n}</button>`).join("")}</div>`);
+  if (g === "none" || !FGK[g]) return;
+  const els = [...grid.querySelectorAll(".ac")], G = {};
+  els.forEach(el => { const A = ST.fleet.find(a => a.id === +el.dataset.sel); if (!A) return; const k = FGK[g][1](A); (G[k] = G[k] || []).push([A, el]); });
+  const keys = Object.keys(G).sort((a, b) => (/^No operator/.test(a) ? 1 : 0) - (/^No operator/.test(b) ? 1 : 0) || a.localeCompare(b));
+  const wrap = document.createElement("div");
+  keys.forEach(k => { const list = G[k].sort((x, y) => x[0].reg.localeCompare(y[0].reg)), id = g + ":" + k, sec = document.createElement("div"); sec.className = "fgrp" + (shut[id] ? " shut" : "");
+    const sub = g === "op" ? [...new Set(list.map(([A]) => typeOf(A).name))] : [...new Set(list.map(([A]) => (A.company || "").trim()).filter(Boolean))], hrs = list.reduce((a, [A]) => a + (A.hours || 0), 0);
+    sec.innerHTML = `<button class="fgh" data-fgshut="${esc(id)}" aria-expanded="${!shut[id]}"><b>${esc(k)}</b><span class="chip">${list.length} aircraft</span><span class="why">${esc(sub.slice(0, 3).join(" · "))}${sub.length > 3 ? ` +${sub.length - 3} more` : ""} · ${hrs.toFixed(1)} h</span><span class="car">▾</span></button><div class="grid g3"></div>`;
+    const gg = sec.querySelector(".grid"); list.forEach(([, el]) => gg.appendChild(el)); wrap.appendChild(sec); });
+  grid.replaceWith(wrap);
+} catch (e) { console.error(e); } })(rFleet);
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-fgroup]"); if (b) { ST.set.fleetGroup = b.dataset.fgroup; save(); rFleet(); return; }
+  const h = e.target.closest("[data-fgshut]"); if (h) { const s = ST.set.fleetShut = ST.set.fleetShut || {}, id = h.dataset.fgshut; s[id] = !s[id]; if (!s[id]) delete s[id]; save(); h.parentElement.classList.toggle("shut", !!s[id]); h.setAttribute("aria-expanded", String(!s[id])); }
+});

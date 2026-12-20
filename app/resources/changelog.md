@@ -1,5 +1,19 @@
 # Ember Aviation changelog
 
+## 0.05
+
+- **Callsign styles.** For a three-letter callsign such as GIA, choose how flights are numbered when you add or edit the aircraft:
+  - **Running numbers:** GIA101, GIA102, GIA103 and so on.
+  - **Random, matched to who is flying:** tick the styles you want (GIA1, GIA21, GIA101, GIA1001, GIA23F, GIA3FY, GIA45FG) and each flight gets a fitting one:
+    - A president or prime minister flies as GIA1 on every leg they're aboard.
+    - Ministers, royals, delegations and VIP charter clients get numbers like GIA344.
+    - Company flights get callsigns like GIA23F.
+    - Sports teams and tours get callsigns like GIA45FG.
+    - Empty positioning and ferry legs get numbers like GIA1001.
+  - If a style you didn't tick would fit best, the next best ticked style is used.
+- **Group the fleet.** The Fleet page can now group aircraft by **Operator** or **Type** (or not at all). Each group shows how many aircraft it has, the types or operators in it and its total hours, and you can fold a group away to keep a big fleet tidy. Your choice is remembered.
+- **Restart button after updates.** When an update has downloaded, a banner asks you to restart now or later, instead of the app restarting on its own. If you choose Later, a "Restart to update" button stays in the status bar and in Settings.
+
 ## 0.04
 
 - **A new tablet-style home screen.** Ember Aviation now opens on a home screen with glass app icons over an Ember wallpaper: Requests, Trips, Fleet, Logbook, Money, Career, Overview, Find flights, Add aircraft, SimBrief, X-Plane and Settings. Red badges show new requests and live trips.

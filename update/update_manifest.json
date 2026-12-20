@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.3.0",
-  "displayVersion": "0.04",
+  "version": "1.4.0",
+  "displayVersion": "0.05",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 1817339,
-  "sha256": "2cc58c384c5625c1ea6eae3dfcd1a4084a17bbc956db35e340dbb65dbae558a8",
-  "notes": "Tablet home screen with glass app icons; a callsign for each aircraft",
+  "size": 1832703,
+  "sha256": "24ead95cc314a3c6e6ebac05bdd16c312bf2c0547b8f7d97ee5a346b8bec8b5f",
+  "notes": "Callsign styles matched to who is flying; group the fleet by operator or type; restart button after updates",
   "released": "2026-12-20"
 }
