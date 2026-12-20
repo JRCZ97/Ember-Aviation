@@ -1,5 +1,9 @@
 # Ember Aviation changelog
 
+## 0.07
+
+- **Fixed:** the events banner on the Requests page was unreadable in the dark theme.
+
 ## 0.06
 
 - **Passengers react to how you fly.** Every leg is scored out of 100 for the landing rate, how hard the touchdown felt, turbulence and abrupt manoeuvring (measured from X-Plane), late departures, your choices in flight and any open cabin defects. The scores set the trip's star rating. Good trips earn tips of 2.5% to 5% (more from VIPs), and the client writes a review, shown when you complete the trip.

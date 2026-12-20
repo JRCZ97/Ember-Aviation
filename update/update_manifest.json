@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.5.0",
-  "displayVersion": "0.06",
+  "version": "1.6.0",
+  "displayVersion": "0.07",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 1906874,
-  "sha256": "503680ad01ad1a114116467bd6ec987b6f04549eaa3069de76fffe766f250d34",
-  "notes": "Passengers react to your flying; ACARS messages; maintenance; buy, finance and lease aircraft; empty legs; returning clients and contracts; events",
+  "size": 1907330,
+  "sha256": "31932f01519f0b0bef9c378d396b9be90aecf0d12bd8ddf3095370e3de129cf4",
+  "notes": "Events banner readable in the dark theme",
   "released": "2026-12-20"
 }
