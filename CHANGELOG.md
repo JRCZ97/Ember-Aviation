@@ -1,5 +1,12 @@
 # Ember Aviation changelog
 
+## 0.20
+
+- **Landing challenges.** A new Challenges app with three targets every week: one at any airport, one at a well-known airport your fleet can use, and one that runs all week. Each has bronze, silver and gold, with prizes of £750, £1,500 and £3,000 for your company. New ones arrive every Monday.
+- **Famous approaches.** 20 airports to master, such as London City, Funchal, Innsbruck and Paro. Your best landing score at each earns a medal, and these never expire.
+- **Personal bests.** Your best score and smoothest touchdown at every airport are saved, and the app tells you when you beat one. Any full-stop landing with X-Plane connected counts, even without a trip.
+- **What's new in Settings.** Settings has a What's new tab with every update in one list. Clicking the version number at the top of the app opens it too.
+
 ## 0.19
 
 - **Real callsigns on real routes.** The Airline app now uses published route and callsign data instead of networks written by hand. A route only appears if the airline currently flies it, and its callsign is one really used on it. easyJet, Ryanair, Wizz Air and British Airways aircraft use the right code for their base, such as EJU in Europe, EZS in Geneva and CFE at London City. Departure times are still made up to suit the route.
