@@ -1,5 +1,18 @@
 # Ember Aviation changelog
 
+## 0.18
+
+- **Airline flying.** A new Airline app for airliners, separate from your charter fleet. Add an aircraft for one of 25 real airlines (British Airways, easyJet, Ryanair, Lufthansa, Air France, KLM, SWISS, Iberia, Aer Lingus, Virgin Atlantic, Jet2, Wizz Air, Turkish, Emirates, Qatar, Singapore, Cathay Pacific, Qantas, Garuda Indonesia, Delta, American, United, Southwest, Air Canada and ANA), choose its type and hub, and Find rotations.
+  - Routes come from that airline's own network: hub-and-spoke carriers fly from their hubs, and low-cost carriers fly between their bases and their leisure and city destinations.
+  - Each flight uses the airline's real ICAO callsign, such as BAW, EZY, RYR, DLH, UAE or GIA, with a flight number that stays the same for the route (outbound odd, return even). Where the airline uses alphanumeric callsigns, you get ones like EZY45AB.
+  - Short-haul aircraft fly two to six out-and-back sectors in a day; long-haul aircraft fly one sector and bring it home on the next rotation.
+  - 26 airliner types have been added, from the ATR 72 to the A380, with realistic range, seats, fuel burn and runway needs.
+  - The Airline page shows each airliner, upcoming flights, and a map of the airline's route network.
+- **Year in review.** Open it from the Career page. It shows your year as a poster: hours, trips, miles, passengers, airports and countries, your best landing, longest leg, favourite destination and top client. You can save the poster as a picture. It also opens by itself in January for the year just gone.
+- **Quick actions.** Right-click an aircraft in the picker, the fleet list, the home screen or the live map to find requests, fly it home, ferry it, edit it, upgrade the cabin, open its calendar, logbook or hangar, or follow it on the map.
+- **Client gifts and loyalty.** Send regular clients a hamper, flowers, a 10% voucher or dinner to raise their loyalty (once every 30 days each). Clients become Gold at 10 trips and Platinum at 25. Loyal clients book more often, offer contracts sooner, and are much less likely to be taken by a rival. The Clients page has new Loyalty and Gift columns.
+- **Ramp checks.** Aviation authorities may now inspect your aircraft away from base. They look for overdue maintenance, expired deferred defects and short crew rest. Each finding brings a fine and lowers your reputation for a while. Clean checks improve your reputation. The Hangar has a log of every check.
+
 ## 0.17
 
 - **Home screen in pages.** The home screen now has two pages of apps, like a tablet. The 12 you use most are on the first page and the rest on the second. Swipe, scroll, use the arrows or dots, or press ← and → to change page. Nothing is hidden under the dock any more.
