@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.19.0",
-  "displayVersion": "0.20",
+  "version": "1.20.0",
+  "displayVersion": "0.21",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3089871,
-  "sha256": "cf2c5ac38d01bf583dae2f205ac0fc77c499b92cfa032878a2077991a1b06fb7",
-  "notes": "0.20: landing challenges, famous approaches and personal bests; What's new in Settings",
+  "size": 3093110,
+  "sha256": "73ad573392fd891a515e603e0b6ad5c0d92c6158acd38a58d15295481dd96129",
+  "notes": "0.21: a flight can only be counted once; double-counted hours and landings repaired",
   "released": "2026-12-21"
 }

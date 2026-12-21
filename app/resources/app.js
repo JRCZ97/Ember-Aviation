@@ -2342,3 +2342,19 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .dtabs{position:sticky;top:-22px;z-index:2;display:flex;gap:6px;padding:10px 0;margin-bottom:8px;background:color-mix(in srgb,var(--pt) 9%,var(--bg))}.dtabs button{flex:1;background:color-mix(in srgb,var(--pt) 10%,var(--fill));color:var(--ink)}.dtabs button.on{background:var(--btn);color:#fff}
 .news ul{margin:6px 0;padding-left:18px}.news li{margin:6px 0;line-height:1.5}.news p{line-height:1.5}.sbv{cursor:pointer}
 </style>`);
+
+// =====================================================================
+// 0.21: a leg or a trip is only ever counted once, and totals already counted twice are put right from the logbook
+// =====================================================================
+legFlown = (f => function (tid, i) { const t = byTrip(tid), L = t && t.legs[i]; if (!L) return; if (L.done) { toast(`${L.cs} is already in the logbook, so it wasn't logged again.`); return; } return f.apply(this, arguments); })(legFlown);
+completeTrip = (f => function (tid) { const t = byTrip(tid); if (t && ["done", "cancelled"].includes(t.status)) return; return f.apply(this, arguments); })(completeTrip);
+saveAc = (f => function () { const n = ST.fleet.length, r = f.apply(this, arguments); if (ST.fleet.length > n) { const A = ST.fleet[ST.fleet.length - 1]; A.h0 = A.hours || 0; A.c0 = A.cycles || 0; save(); } return r; })(saveAc);
+function fixDoubles() { if (!LOADED) return []; const out = [];
+  ST.fleet.forEach(A => { const since = A.own && A.h0 == null ? A.own.since || 0 : 0, L = ST.trips.filter(t => t.ac === A.id).flatMap(t => t.legs).filter(x => x.done && x.done >= since), act = L.reduce((s, x) => s + (x.act || x.blk || 0), 0) / 60;
+    const h0 = A.h0 != null ? A.h0 : A.own ? A.own.h0 || 0 : 0, over = (A.hours || 0) - h0 - act; if (over < .02 && !(A.c0 != null || !A.own)) return;
+    const c0 = A.c0 != null ? A.c0 : A.own ? null : 0, h = A.hours || 0, c = A.cycles || 0; let c1 = c; if (c0 != null) c1 = Math.min(c, c0 + L.length); else if (over >= .02 && L.length) c1 = c - Math.max(1, Math.min(L.length, Math.round(over / (act / L.length))));
+    const h1 = over >= .02 ? h0 + act : h; if (h1 < h - .01 || c1 < c) { A.hours = h1; A.cycles = c1; out.push(`${A.reg}: ${h.toFixed(1)} h and ${c} landings corrected to ${h1.toFixed(1)} h and ${c1}`); } if (c0 == null) { A.h0 = h0; A.c0 = c1 - L.length; } });
+  const D = ST.trips.filter(t => t.status === "done" && !t.ferry), C = clients(); Object.keys(C).forEach(k => { const c = C[k], n = D.filter(t => (t.client.key || cliKey(t.client)) === k).length; if (n && c.trips > n) { const q = n / c.trips; c.rSum *= q; c.spend = Math.round(c.spend * q); c.trips = n; out.push(`${c.company || c.name}: ${n} trip${n === 1 ? "" : "s"}`); } });
+  (ST.contracts || []).forEach(K => Object.keys(K.hrs || {}).forEach(mk => { const s = D.filter(t => t.client.key === K.key && monthKey(t.doneAt) === mk).reduce((a, t) => a + tripHrs(t), 0); if (s && K.hrs[mk] > s + .02) { K.hrs[mk] = s; out.push("contract hours"); } }));
+  if (out.length) { save(); render(); toast(`Double-counted flights put right. ${out.slice(0, 2).join(" · ")}`); } return out; }
+setTimeout(fixDoubles, 6000); setInterval(fixDoubles, 300000);

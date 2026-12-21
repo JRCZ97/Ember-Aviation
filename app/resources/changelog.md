@@ -1,5 +1,10 @@
 # Ember Aviation changelog
 
+## 0.21
+
+- **Fixed:** one flight could be counted twice, giving two landings and double the hours. It happened when X-Plane logged a leg and the same leg was also marked flown. A leg can now only be logged once, and a trip can only be completed once.
+- **Repaired automatically:** when the app opens, it checks each aircraft's hours and landings against your logbook and corrects any that were counted twice. Client trip counts and contract hours are corrected too. Your logbook itself isn't changed.
+
 ## 0.20
 
 - **Landing challenges.** A new Challenges app with three targets every week: one at any airport, one at a well-known airport your fleet can use, and one that runs all week. Each has bronze, silver and gold, with prizes of £750, £1,500 and £3,000 for your company. New ones arrive every Monday.
