@@ -1,5 +1,17 @@
 # Ember Aviation changelog
 
+## 0.19
+
+- **Real callsigns on real routes.** The Airline app now uses published route and callsign data instead of networks written by hand. A route only appears if the airline currently flies it, and its callsign is one really used on it. easyJet, Ryanair, Wizz Air and British Airways aircraft use the right code for their base, such as EJU in Europe, EZS in Geneva and CFE at London City. Departure times are still made up to suit the route.
+- **Turnarounds.** Press Turnaround on a sector to run the clock: passengers off, cleaning, catering, fuel, bags, boarding and doors. Problems come up and you choose what to do. Being ready on time helps your passenger score, and being late or leaving early hurts it. Run the clock at 1, 2, 5 or 10 times speed. It starts by itself after X-Plane logs a sector.
+- **Landing reports.** With X-Plane connected, every touchdown gets a grade and a report: rate, g-force, bounces, distance past the threshold, distance from the centreline, rollout and the last 45 seconds of the approach. The new Landings app lists them all, with your best and hardest at each airport.
+- **Passport.** A dated stamp for every country you land in, 14 sets of airports to complete, and how much of each airline's network you've flown.
+- **Automatic backups.** Your career is copied once a day to Ember Aviation backups in Documents, keeping the last 14. Restoring now shows what's in the backup first and saves a safety copy of your current career.
+- **New colours.** A dusk sky behind the app, stronger app icons, coloured number tiles, and a colour for every page. Choose from four skies in Settings: Dusk, Ocean, Aurora and Midnight gold.
+- **Fixed:** sending a client gift did nothing. Gifts and vouchers now work.
+- **Fixed:** the A319 and A320neo can no longer be sent to London City. Only aircraft cleared for its steep approach can.
+- **Changed:** regional types flown by partner airlines under other callsigns have been taken off the Delta, American, United, Air Canada and Aer Lingus lists. Aircraft you already have are kept.
+
 ## 0.18
 
 - **Airline flying.** A new Airline app for airliners, separate from your charter fleet. Add an aircraft for one of 25 real airlines (British Airways, easyJet, Ryanair, Lufthansa, Air France, KLM, SWISS, Iberia, Aer Lingus, Virgin Atlantic, Jet2, Wizz Air, Turkish, Emirates, Qatar, Singapore, Cathay Pacific, Qantas, Garuda Indonesia, Delta, American, United, Southwest, Air Canada and ANA), choose its type and hub, and Find rotations.

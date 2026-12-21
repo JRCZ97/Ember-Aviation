@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.17.0",
-  "displayVersion": "0.18",
+  "version": "1.18.0",
+  "displayVersion": "0.19",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 2127908,
-  "sha256": "d207fdda1df71fbd622996fce3c5bd71c4f7d797d65de76d6b45e4008bd15b69",
-  "notes": "0.18",
+  "size": 3073767,
+  "sha256": "de7c2a569e55789cf35dffdd290ee3cdfbb7f8fba12b3edf54a3af032fddb268",
+  "notes": "0.19: real callsigns and current routes; turnarounds; landing reports; passport; automatic backups; new colours",
   "released": "2026-12-21"
 }
