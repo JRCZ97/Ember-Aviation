@@ -1,5 +1,29 @@
 # Ember Aviation changelog
 
+## 0.16
+
+- **Fixed: bookings no longer block the days in between.** Requests now only offer trips that fit around the aircraft's calendar bookings, including the time to reposition for the next one. Before, many same-day requests ran into a booking later on and couldn't be accepted.
+- **When picker.** Next to the flight time, choose:
+  - **Departing soon**, the usual.
+  - **Later this week.**
+  - **Weeks ahead**, which fills the calendar. Accept as many as you like, as long as they don't clash.
+- **Recurring shuttles.** Once you're an Established operator, corporate clients offer regular shuttles: the same two cities on set weekdays (for example Monday and Friday), out in the morning and back in the evening, for 6 to 12 weeks.
+  - Signing one books every day straight into the calendar, skipping any that clash.
+  - Three late departures and the client cancels the rest.
+  - Manage shuttles in Clients.
+- **Reputation.** A score from your recent ratings, on-time departures and incidents moves you up from New to Established, Premium and Elite operator.
+  - Higher tiers unlock VIP clients, shuttles, and government and royal charters on charter aircraft, and add 3% to 10% to your prices.
+  - Each New Year, Charter Operator of the Year is awarded on rating, punctuality and safety.
+- **Rival operators.** Aurelis Jets, Corvane Executive and Lumen Air Charter compete with you. A league table on Career shows their fleets, ratings, punctuality and revenue. Requests left waiting can be taken by a rival.
+- **Special charters.** Now and then a request is special:
+  - **Urgent organ transfer** for Ember Medical: wheels up within 90 minutes, a surgeon and coordinator on board, 80% premium; departing more than 30 minutes late puts the transplant at risk.
+  - **Fine art and valuables** with the insurer's specialist and security: 40% premium; no unscheduled stops, and the aircraft is guarded at night stops.
+  - **Pets in the cabin**, with a cleaning fee; a hard landing frightens them.
+  - **A diplomatic bag** with its courier: 25% premium, for Premium operators and government aircraft.
+- **Crew night stops.** Night stops now cost per crew member (two to six, depending on the aircraft) at the hotel standard you choose in Settings: budget, business or luxury.
+  - Better hotels raise crew morale, which passengers notice. Budget hotels wear the crew down.
+  - Schedules now give the crew at least 10 hours' rest after a late arrival.
+
 ## 0.15
 
 - **Bookings weeks ahead.** Some clients now book 1 to 7 weeks in advance, especially for upcoming events (the WEF in Davos, the Super Bowl, Cheltenham and more), ski weeks and holidays.
