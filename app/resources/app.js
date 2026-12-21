@@ -313,7 +313,7 @@ const FREQ = {quiet: [60, 180], normal: [30, 90], busy: [10, 30]};
 function tick() { if (!LOADED) return; const now = Date.now(); let ch = false;
   ST.offers.forEach(o => { if (now > o.expires) ch = true; }); ST.offers = ST.offers.filter(o => now <= o.expires);
   if (ST.set.auto && ac()) { if (!ST.nextOffer) { const f = FREQ[ST.set.freq] || FREQ.normal; ST.nextOffer = now + (f[0] + R(f[1] - f[0])) * 60000; ch = true; }
-    else if (now >= ST.nextOffer) { ST.nextOffer = 0; const busy = ST.trips.some(t => t.ac === ac().id && ["booked", "flying"].includes(t.status)); if (!busy && ST.offers.length < 8 && genOffers(1)) { const o = ST.offers[0]; toast(`New request: ${o.client.name}, ${o.legs.map(L => L.a).concat(o.legs[o.legs.length - 1].b).join(" – ")}, ${money(o.quote)}.`); notify("Ember Aviation · new charter request", `${o.client.name}: ${o.legs[0].a} to ${o.legs[o.legs.length - 1].b} for ${o.reg}, ${money(o.quote)}.`); } ch = true; } }
+    else if (now >= ST.nextOffer) { ST.nextOffer = 0; const busy = busyNow(ac()); if (!busy && ST.offers.length < 8 && genOffers(1)) { const o = ST.offers[0]; toast(`New request: ${o.client.name}, ${o.legs.map(L => L.a).concat(o.legs[o.legs.length - 1].b).join(" – ")}, ${money(o.quote)}.`); notify("Ember Aviation · new charter request", `${o.client.name}: ${o.legs[0].a} to ${o.legs[o.legs.length - 1].b} for ${o.reg}, ${money(o.quote)}.`); } ch = true; } }
   if (ch) { save(); if (["req", "dash"].includes(PAGE) && !document.querySelector(".ov")) render(); else $("nav").innerHTML = navHTML(); } }
 
 // ---------- start ----------
@@ -1407,7 +1407,7 @@ xpPill = (f => function () { const r = f.apply(this, arguments); try { if (PAGE 
 // =====================================================================
 // 0.12: aircraft away from base go home when operations decide: on the next request, later the same day, in a few days or about a week
 // =====================================================================
-const busyAc = A => ST.trips.some(t => t.ac === A.id && ["booked", "flying"].includes(t.status));
+const busyAc = A => busyNow(A);
 const away = A => A && A.base && (A.loc || A.base) !== A.base;
 // next request home 30%, same day 25%, a few days 25%, about a week 20%
 function homeRoll(A) { if (!away(A)) { A.home = null; return; } const now = Date.now(), x = Math.random();
@@ -1520,3 +1520,154 @@ liveStatic = (f => function () { const r = f.apply(this, arguments); try { const
   o.fixes.forEach(x => { if (x[3] === "apt" || !x[2] || /^TOC|TOD$/.test(x[2])) return; L.circleMarker([x[0], x[1]], {radius: 2.5, color: "#E2554F", weight: 1, fillColor: "#fff", fillOpacity: 1}).bindTooltip(esc(x[2])).addTo(LML.route); });
   LML.gc = pts; } catch (e) { console.error(e); } return r; })(liveStatic);
 liveUpdate = (f => function () { const r = f.apply(this, arguments); try { const ll = liveLeg(), o = ll && ll.L.ofp, box = $("lmFlight"); if (o && box) box.insertAdjacentHTML("beforeend", `<p class="why" style="margin:8px 0 0;border-left:3px solid #E2554F;padding-left:8px">SimBrief: ${o.fl ? `FL${Math.round(o.fl / 100)} · ` : ""}${hm(o.ete)} en route · landing fuel ${fmtN(o.fuel.land)} kg${XP.ok && XP.v.fuel != null && XP.phase === "air" && o.fuel.tof ? ` · now ${fmtN(XP.v.fuel)} kg` : ""}${o.alt ? ` · alternate ${esc(o.alt)}` : ""}</p>`); } catch (e) {} return r; })(liveUpdate);
+
+// =====================================================================
+// 0.15: bookings weeks ahead and a calendar; cabin upgrades; insurance and incidents; stats; weather radar on the live map
+// =====================================================================
+// an aircraft is busy when it's flying a trip, or a booked trip leaves within 36 hours
+function busyNow(A) { if (!A) return false; const soon = Date.now() + 36 * HOUR; return ST.trips.some(t => t.ac === A.id && (t.status === "flying" || (t.status === "booked" && t.legs.some(L => !L.done && L.dep < soon)))); }
+const tripSpan = t => { const L = t.legs.filter(x => !x.done); if (!L.length) return null; return [L[0].dep - HOUR, L[L.length - 1].dep + (L[L.length - 1].blk + 60) * 60000]; };
+
+// ---------- 3. bookings weeks ahead ----------
+let ADVEV = null;
+destPick = (f => function (from, T, C, excl) { const e = ADVEV; if (e && !C.event) { const ok = e.apts.filter(k => k !== from && AP[k] && legOK(T, from, k)); if (ok.length) { C.event = e.id; C.eventN = e.n; C.eventM = e.m; C.purpose = e.p; return pick(ok); } } return f.apply(this, arguments); })(destPick);
+function advTrip(A) { if (!A || (typeof mxDown === "function" && mxDown(A))) return null; const now = Date.now(), T = typeOf(A), mo = new Date().getMonth();
+  const evs = evWindows(75).filter(e => e.s > now + 6 * DAY && e.apts.some(k => AP[k] && legOK(T, A.base, k))); let when, ev = null;
+  if (evs.length && Math.random() < .5) { ev = pick(evs); when = ev.s - (2 + R(3)) * DAY; } else when = now + (7 + R(45)) * DAY;
+  const keepLoc = A.loc, keepLegs = ST.set.legs; A.loc = A.base; if (!ST.set.legs) ST.set.legs = wpick([1, 2, 3], [25, 60, 15]); ADVEV = ev; let t = null;
+  try { for (let i = 0; i < 6 && !t; i++) t = makeTrip(A, when); } finally { ADVEV = null; A.loc = keepLoc; ST.set.legs = keepLegs; }
+  if (!t) return null; t.adv = true; t.expires = now + (18 + R(30)) * HOUR; if (ev && !t.event) { t.event = ev.n; }
+  if (!t.client.req && Math.random() < .5) t.client.req = pick(["a confirmed booking: deposit paid", "the same crew as last time if possible", "flowers and a welcome card on board", "a hotel transfer at the destination"]);
+  return t; }
+const advIn = t => Math.max(0, Math.round((t.legs[0].dep - Date.now()) / DAY));
+genOffers = (f => function (n, A) { A = A || ac(); let k = 0; try { if (A && n >= 2 && Math.random() < .25 && !(typeof mxDown === "function" && mxDown(A))) { const t = advTrip(A); if (t) { ST.offers.unshift(t); k = 1; save(); } } } catch (e) {} return k + f.call(this, Math.max(0, n - k), A); })(genOffers);
+// clients also book ahead by themselves now and then
+function advTick() { if (!LOADED || !ST.set.auto || !ST.fleet.length) return; if (ST.offers.filter(o => o.adv).length >= 3 || Math.random() > .12) return;
+  const A = pick(ST.fleet), t = advTrip(A); if (!t) return; ST.offers.unshift(t); ST.offers = ST.offers.slice(0, 14); save();
+  toast(`Advance booking request: ${t.client.name}, ${t.legs[0].a} → ${t.legs[t.legs.length - 1].b} on ${dLocal(t.legs[0].dep, tzOf(t.legs[0].a))} (${A.reg}).`); notify("Ember Aviation · advance booking", `${t.client.name}: ${t.legs[0].a} to ${t.legs[t.legs.length - 1].b} on ${dLocal(t.legs[0].dep, tzOf(t.legs[0].a))}, ${money(t.quote)}.`); if (["req", "home"].includes(PAGE) && !document.querySelector(".ov")) render(); }
+setInterval(advTick, 20 * 60000); setTimeout(advTick, 60000);
+// no double-booking: a trip can't overlap another booked trip on the same aircraft
+accept = (f => function (id) { const o = ST.offers.find(x => x.id === id); if (o) { const s = tripSpan(o), clash = s && ST.trips.find(t => t.ac === o.ac && ["booked", "flying"].includes(t.status) && (sp => sp && sp[0] < s[1] && s[0] < sp[1])(tripSpan(t)));
+  if (clash) return toast(`${o.reg} is already booked then: ${clash.ferry ? "a positioning flight" : clash.client.name} (${clash.legs.map(L => L.a).concat(clash.legs[clash.legs.length - 1].b).join("–")}, ${dLocal(clash.legs[0].dep, "Europe/London")}). Choose another aircraft or decline.`); }
+  return f.apply(this, arguments); })(accept);
+offerHTML = (f => function (o) { let h = f(o); try { if (o.adv) h = h.replace('<div style="margin:10px 0">', `<div class="row" style="margin-top:8px"><span class="chip navy">Advance booking · departs in ${advIn(o)} day${advIn(o) === 1 ? "" : "s"}, ${dLocal(o.legs[0].dep, tzOf(o.legs[0].a))}</span><span class="why">answer within ${Math.max(1, Math.round((o.expires - Date.now()) / HOUR))} h</span></div><div style="margin:10px 0">`); } catch (e) {} return h; })(offerHTML);
+// before a booked trip, operations position the aircraft to where it starts
+function posFerry(A, to, depBy, why) { const T = typeOf(A), from = A.loc || A.base; if (!AP[from] || !AP[to] || from === to) return null; let stops = legOK(T, from, to) ? [from, to] : routeVia(T, from, to); if (!stops) return null;
+  const tot = stops.slice(1).reduce((a, k, i) => a + blockMin(stops[i], k, T) + 45, 0); let t = Math.max(Date.now() + HOUR, depBy - (tot + 120) * 60000); t = Math.round(t / 900000) * 900000; const legs = [];
+  for (let i = 0; i < stops.length - 1; i++) { const a = stops[i], b = stops[i + 1], blk = blockMin(a, b, T); legs.push({a, b, dep: t, blk, pax: 0, pos: true, d: Math.round(nm(a, b)), fuel: Math.round(blk / 60 * T.burn * 1.08 + T.burn * .75), toReq: toReq(T, a, nm(a, b)), ldReq: ldReq(T, b), cs: nextCS(A, 1)[0]}); t += (blk + 45) * 60000; }
+  const trip = {id: Date.now() + R(1e4), ac: A.id, reg: A.reg, type: T.name, client: {kind: "ferry", name: "Ember Aviation", company: null, purpose: why, pax: 0}, shape: "ferry", legs, quote: 0, made: Date.now(), status: "booked", ferry: true, posFor: true};
+  ST.trips.push(trip); save(); toast(`Operations: ${A.reg} positions ${from} → ${to} for ${why}, departing ${tLocal(legs[0].dep, tzOf(from))} local ${dLocal(legs[0].dep, tzOf(from))}.`); notify("Ember Aviation · positioning flight", `${A.reg}: ${from} to ${to}, departs ${tLocal(legs[0].dep, tzOf(from))} local.`); return trip; }
+function posTick() { if (!LOADED) return; const now = Date.now(); let ch = false;
+  ST.fleet.forEach(A => { if (ST.trips.some(t => t.ac === A.id && (t.status === "flying" || (t.ferry && t.status === "booked")))) return; if (typeof mxDown === "function" && mxDown(A)) return;
+    const nx = ST.trips.filter(t => t.ac === A.id && t.status === "booked" && !t.ferry).map(t => ({t, L: t.legs.find(x => !x.done)})).filter(x => x.L).sort((a, b) => a.L.dep - b.L.dep)[0];
+    if (!nx || nx.L.dep > now + 30 * HOUR || (A.loc || A.base) === nx.L.a) return; if (posFerry(A, nx.L.a, nx.L.dep, `${nx.t.client.name}'s trip`)) ch = true; });
+  if (ch && !document.querySelector(".ov")) render(); }
+setInterval(posTick, 60000); setTimeout(posTick, 5000);
+// calendar
+let CALM = 0;
+const acCol = A => { let h = 0; for (const c of A.reg) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 62% 44%)`; };
+function rCal() { const now = new Date(), base = new Date(now.getFullYear(), now.getMonth() + CALM, 1), y = base.getFullYear(), m = base.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), key = d => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const ev = {}, ln = (d, h) => (ev[d] = ev[d] || []).push(h), dk = t => { const x = new Date(t); return x.getFullYear() === y && x.getMonth() === m ? x.getDate() : null; };
+  ST.trips.filter(t => ["booked", "flying", "done"].includes(t.status)).forEach(t => t.legs.forEach(L => { const d = dk(L.dep); if (!d) return; const A = ST.fleet.find(a => a.id === t.ac) || {reg: t.reg}; ln(d, `<div class="cal-e ${L.done ? "dn" : ""} ${L.pos ? "ps" : ""}" style="--c:${acCol(A)}" title="${esc(`${L.cs} ${L.a}→${L.b} · ${t.reg} · ${t.ferry ? "positioning" : t.client.name} · ${tLocal(L.dep, tzOf(L.a))} local`)}"><b>${tLocal(L.dep, tzOf(L.a))}</b> ${esc(t.reg)} ${L.a}→${L.b}</div>`); }));
+  ST.fleet.forEach(A => { const M = A.mx; if (M && M.down && M.down.until > Date.now()) for (let t = Math.max(M.down.from, new Date(y, m, 1).getTime()); t < M.down.until && t < new Date(y, m + 1, 1).getTime(); t += DAY) { const d = dk(t); if (d) ln(d, `<div class="cal-e mx" title="${esc(M.down.label)}">${esc(A.reg)} · ${esc(M.down.label.split(":")[0])}</div>`); } });
+  const evb = {}; evWindows(120).forEach(e => { for (let t = e.s; t <= e.f; t += DAY) { const d = dk(t); if (d) (evb[d] = evb[d] || []).push(e.n); } });
+  const up = ST.trips.filter(t => t.status === "booked" && t.legs.some(L => !L.done)).sort((a, b) => a.legs[0].dep - b.legs[0].dep).slice(0, 12);
+  $("pane-cal").innerHTML = `<div class="card"><div class="row"><button class="ghost" data-calm="-1">‹</button><h2 style="margin:0;min-width:200px;text-align:center">${base.toLocaleDateString("en-GB", {month: "long", year: "numeric"})}</h2><button class="ghost" data-calm="1">›</button>${CALM ? `<button class="ghost" data-calm="0">Today</button>` : ""}<span class="sp"></span><span class="why">${ST.fleet.map(A => `<span style="color:${acCol(A)}">●</span> ${esc(A.reg)}`).join("  ")}</span></div>
+    <div class="cal"><div class="cal-h">Mon</div><div class="cal-h">Tue</div><div class="cal-h">Wed</div><div class="cal-h">Thu</div><div class="cal-h">Fri</div><div class="cal-h">Sat</div><div class="cal-h">Sun</div>${"<div class='cal-d x'></div>".repeat(first)}${Array.from({length: days}, (_, i) => { const d = i + 1, today = !CALM && d === now.getDate(); return `<div class="cal-d ${today ? "td" : ""}"><span class="n">${d}</span>${(evb[d] || []).slice(0, 1).map(n => `<div class="cal-ev" title="${esc(evb[d].join(", "))}">${esc(n)}</div>`).join("")}${(ev[d] || []).slice(0, 4).join("")}${(ev[d] || []).length > 4 ? `<div class="why">+${ev[d].length - 4} more</div>` : ""}</div>`; }).join("")}</div></div>
+    <div class="card"><h2>Coming up</h2>${up.length ? `<table><thead><tr><th>Departs</th><th>Aircraft</th><th>Route</th><th>Client</th><th class="n">Price</th></tr></thead><tbody>${up.map(t => `<tr><td>${dLocal(t.legs[0].dep, tzOf(t.legs[0].a))} ${tLocal(t.legs[0].dep, tzOf(t.legs[0].a))}<div class="why">in ${advIn(t)} day${advIn(t) === 1 ? "" : "s"}</div></td><td><span style="color:${acCol(ST.fleet.find(a => a.id === t.ac) || {reg: t.reg})}">●</span> ${esc(t.reg)}</td><td>${[t.legs[0].a, ...t.legs.map(L => L.b)].join("–")}</td><td>${t.ferry ? `<span class="why">${esc(t.client.purpose)}</span>` : esc(t.client.name)}${t.event ? ` <span class="chip gold">${esc(t.event)}</span>` : ""}</td><td class="n">${t.ferry ? "–" : money(t.quote)}</td></tr>`).join("")}</tbody></table>` : `<p class="why">Nothing booked yet.</p>`}</div>`; }
+
+// ---------- 5. cabin upgrades ----------
+// [key, name, what it does, cost as a share of the list price, days in the hangar, charter rate, passenger points, extra points on legs over 5 hours, minimum range]
+const UPG = [["wifi", "Starlink high-speed Wi-Fi", "Video calls and streaming anywhere; no more Wi-Fi failures", .004, 2, .03, 2, 0, 0], ["ife", "Cabin entertainment and moving map", "Screens, streaming library and a live map; families love it", .004, 2, .01, 1, 0, 0],
+  ["galley", "Full galley with oven and espresso machine", "Hot meals and proper coffee on every flight", .006, 3, .02, 2, 0, 0], ["interior", "Cabin refurbishment", "New leather, veneer and carpets: the cabin looks new", .03, 14, .06, 4, 0, 0],
+  ["rest", "Crew rest area", "Rested crew on long flights", .01, 5, .02, 0, 3, 4000], ["beds", "Lie-flat seats and a private suite", "Passengers sleep properly on long flights", .02, 10, .05, 1, 5, 5500]];
+const upOf = A => (A && A.up) || {};
+const upRate = A => 1 + UPG.filter(u => upOf(A)[u[0]]).reduce((a, u) => a + u[5], 0);
+const upCost = (A, u) => Math.round(Math.max(60000, typePrice(typeOf(A)) * u[3]) / 1000) * 1000;
+makeTrip = (f => function (A) { const t = f.apply(this, arguments); try { if (t && A && A.up) { const k = upRate(A); if (k > 1) { t.quote = Math.round(t.quote * k / 50) * 50; t.upg = Math.round((k - 1) * 100); } } } catch (e) {} return t; })(makeTrip);
+legScore = (f => function (t, L, x) { const r = f.apply(this, arguments); try { const A = ST.fleet.find(a => a.id === t.ac); if (!r || !A || !A.up) return r; const nm_ = {wifi: "the Starlink Wi-Fi was brilliant", ife: "the entertainment kept everyone happy", galley: "the hot food and espresso were superb", interior: "the cabin looked immaculate", rest: "the crew were fresh all the way", beds: "we all slept properly"};
+  UPG.forEach(u => { if (!A.up[u[0]]) return; const p = u[6] + (L.blk >= 300 ? u[7] : 0); if (p > 0) { r.s = Math.min(100, r.s + p); if (Math.random() < .6) r.fb.push(["+", nm_[u[0]]]); } }); } catch (e) {} return r; })(legScore);
+{ const w = ACX.find(a => a.k === "wifi"); if (w) { const n0 = w.need; w.need = (L, t) => n0(L, t) && !upOf(ST.fleet.find(a => a.id === t.ac)).wifi; } }
+function upForm(id) { const A = ST.fleet.find(a => a.id === id); if (!A) return; const T = typeOf(A), at = A.loc || A.base;
+  modal(`<h2>Cabin upgrades · ${esc(A.reg)}</h2><p class="why">${esc(T.name)} at ${esc(at)}. Upgrades raise the charter rate and passengers notice them. The work is done at a maintenance facility, so the aircraft can't fly until it's finished. Balance: <b>${money(balance())}</b>.</p>
+    <div class="grid" style="gap:8px">${UPG.map(u => { const has = upOf(A)[u[0]], fits = T.range >= u[8], c = upCost(A, u); return `<div class="offer" style="margin:0;${fits ? "" : "opacity:.5"}"><div class="row"><b>${esc(u[1])}</b><span class="sp"></span>${has ? `<span class="chip ok">Fitted</span>` : fits ? `<b>${money(c)}</b>` : `<span class="why">needs a long-range jet</span>`}</div><div class="why">${esc(u[2])} · charter rate +${Math.round(u[5] * 100)}%${u[6] ? ` · passengers +${u[6]}` : ""}${u[7] ? ` (+${u[7]} more on flights over 5 hours)` : ""} · ${u[4]} day${u[4] > 1 ? "s" : ""} in the hangar</div>${has || !fits ? "" : `<div class="row" style="margin-top:6px"><span class="sp"></span><button class="gold" data-upbuy="${A.id}:${u[0]}">Fit it</button></div>`}</div>`; }).join("")}</div>
+    <div class="row" style="margin-top:12px"><span class="sp"></span><button class="ghost" data-close>Close</button></div>`); }
+function upBuy(id, key) { const A = ST.fleet.find(a => a.id === id), u = UPG.find(x => x[0] === key); if (!A || !u) return; const M = mxS(A), c = upCost(A, u), at = A.loc || A.base;
+  if (M.down && M.down.until > Date.now()) return toast(`${A.reg} is already in the hangar.`); if (busyNow(A)) return toast(`${A.reg} has a trip in the next 36 hours. Fit it afterwards.`); if (!MRO(at)) return toast(`${at} has no maintenance facility. Ferry ${A.reg} to a bigger airport first.`);
+  if (balance() < c) return toast("Not enough in the company account.");
+  M.down = {kind: "up", id: key, label: `Cabin upgrade: ${u[1]}`, from: Date.now(), until: Date.now() + u[4] * DAY, cost: c}; book(-c, "upgrade", `${u[1]}, ${A.reg}`, A); closeModal(); toast(`${A.reg}: ${u[1]} being fitted, ready in ${u[4]} day${u[4] > 1 ? "s" : ""}.`); render(); }
+mxTickA = (f => function (A) { const M = mxS(A), d = M.down; if (d && d.kind === "up" && d.until <= Date.now()) { A.up = A.up || {}; A.up[d.id] = true; } return f.apply(this, arguments); })(mxTickA);
+LEDK.upgrade = "Cabin upgrade"; LEDK.ins = "Insurance premium"; LEDK.claim = "Insurance claim";
+
+// ---------- 7. insurance and incidents ----------
+DR.pitch = "sim/flightmodel/position/theta";
+const insS = A => (A.ins = Object.assign({f: 1, free: 0, inc: []}, A.ins || {}));
+const insPremium = A => ownOf(A).kind === "managed" ? 0 : Math.round(typePrice(typeOf(A)) * .0007 * insS(A).f / 10) * 10;
+const insDeduct = A => Math.max(10000, Math.round(typePrice(typeOf(A)) * .0005 / 1000) * 1000);
+function insIncident(A, what, sev) { const I = insS(A); I.inc.unshift({t: Date.now(), what}); I.inc = I.inc.slice(0, 30); I.f = Math.min(2.5, I.f + (sev || .1)); I.free = 0; save(); }
+let XPPB = [], XPPH = null, LASTTD = null;
+xpTick = (f => function () { const ph = XP.phase, r = f.apply(this, arguments); try { const v = XP.v, now = Date.now(); if (XP.phase === "air" && v.pitch != null && (v.agl == null || v.agl < 60)) { XPPB.push([now, +v.pitch]); XPPB = XPPB.filter(p => now - p[0] < 2500); }
+  if (ph === "air" && XP.phase === "landed") { const mp = XPPB.length ? Math.max(...XPPB.map(p => p[1])) : null; LASTTD = {t: now, pitch: mp, leg: XP.leg ? `${XP.leg.tid}:${XP.leg.i}` : null}; XPPB = []; } } catch (e) {} return r; })(xpTick);
+const tailLimit = T => /ACJ|BBJ|Lineage/.test(T.name) ? 10 : 12.5;
+mxAfterLeg = (f => function (A, L) { const n0 = A ? mxS(A).aog.length : 0, r = f.apply(this, arguments); try { if (!A) return r; const M = mxS(A), T = typeOf(A);
+  // a tail strike on landing (pitch beyond the type's limit, measured from X-Plane)
+  if (LASTTD && LASTTD.pitch != null && Date.now() - LASTTD.t < 15 * 60000 && LASTTD.pitch > tailLimit(T)) { M.aog.push({id: Date.now() + 1, n: `Tail strike at ${L.b} (${LASTTD.pitch.toFixed(1)}° nose up): structural inspection and skin repair`, fixH: 30, mult: 6, at: L.b, t: Date.now(), claim: true}); insIncident(A, `Tail strike at ${L.b}`, .25); LASTTD = null; mxAlert(A, `Tail strike landing at ${L.b}: ${A.reg} needs a structural inspection. It's an insurance claim, so you'll only pay the excess.`); }
+  M.aog.slice(n0).forEach(d => { if (/Hard-landing/.test(d.n)) { d.claim = true; insIncident(A, `Hard landing at ${L.b}`, .1); } else if (/Bird strike|windshield/i.test(d.n)) { d.claim = true; insIncident(A, `${d.n.split(":")[0]} at ${L.b}`, .03); } }); } catch (e) { console.error(e); } return r; })(mxAfterLeg);
+// the insurer pays a claim's repair cost above the excess when the repair starts
+mxStart = (f => function (A, what, id) { const d = (what === "aog" || what === "gt") && mxS(A).aog.find(x => x.id === id), was = mxS(A).down && mxS(A).down.until > Date.now(), r = f.apply(this, arguments);
+  try { const M = mxS(A); if (d && d.claim && !was && M.down && M.down.until > Date.now()) { const pay = Math.max(0, M.down.cost - insDeduct(A)); if (pay) { book(pay, "claim", `Insurance claim: ${d.n.split(":")[0]}, ${A.reg}`, A); toast(`Insurance pays ${money(pay)} towards the repair (excess ${money(insDeduct(A))}).`); } d.claim = false; } } catch (e) {} return r; })(mxStart);
+function insMonth() { const cur = monthKey(Date.now()); if (!ST.insRun) { ST.insRun = cur; save(); return; } let n = 0;
+  while (ST.insRun < cur && n++ < 12) { const m = ST.insRun, nd = new Date(m + "-01T00:00:00Z"); nd.setUTCMonth(nd.getUTCMonth() + 1); const nx = nd.toISOString().slice(0, 7);
+    ST.fleet.forEach(A => { const I = insS(A), p = insPremium(A); if (p) book(-p, "ins", `Insurance, ${A.reg} (${nx})`, A); if (!I.inc.some(x => monthKey(x.t) === m)) { I.free++; I.f = Math.max(.8, I.f - .01); } }); ST.insRun = nx; } save(); }
+setInterval(insMonth, 60000); setTimeout(insMonth, 6000);
+
+// ---------- 9. stats ----------
+const svgW = 560, svgH = 170;
+function chartLine(vals, o) { o = o || {}; if (vals.length < 2) return `<p class="why">Not enough flights yet.</p>`; const mx = o.max != null ? o.max : Math.max(...vals) * 1.1, mn = o.min != null ? o.min : 0, X = i => 30 + i * (svgW - 40) / (vals.length - 1), Y = v => svgH - 22 - (v - mn) / Math.max(1e-6, mx - mn) * (svgH - 40);
+  const grid = (o.ticks || []).map(t => `<line x1="30" x2="${svgW - 10}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="26" y="${Y(t) + 4}" font-size="10" text-anchor="end" fill="var(--mute)">${t}</text>`).join("");
+  return `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;height:auto">${grid}<polyline fill="none" stroke="${o.c || "var(--gold)"}" stroke-width="2" points="${vals.map((v, i) => `${X(i)},${Y(v)}`).join(" ")}"/>${vals.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="${o.dot ? o.dot(v) : (o.c || "var(--gold)")}"><title>${o.fmt ? o.fmt(v, i) : v}</title></circle>`).join("")}</svg>`; }
+function chartBars(rows, o) { o = o || {}; if (!rows.length) return `<p class="why">Nothing yet.</p>`; const mx = Math.max(1, ...rows.map(r => Math.abs(r[1]))), bw = Math.min(70, (svgW - 40) / rows.length - 10);
+  return `<svg viewBox="0 0 ${svgW} ${svgH + 16}" style="width:100%;height:auto">${rows.map((r, i) => { const x = 30 + i * (svgW - 40) / rows.length + 5, h = Math.abs(r[1]) / mx * (svgH - 40); return `<rect x="${x}" y="${svgH - 22 - h}" width="${bw}" height="${h}" rx="4" fill="${r[2] || "var(--gold)"}"><title>${esc(r[0])}: ${o.fmt ? o.fmt(r[1]) : r[1]}</title></rect><text x="${x + bw / 2}" y="${svgH - 22 - h - 4}" font-size="10" text-anchor="middle" fill="var(--ink)">${o.fmt ? o.fmt(r[1]) : r[1]}</text><text x="${x + bw / 2}" y="${svgH - 6}" font-size="10" text-anchor="middle" fill="var(--mute)">${esc(String(r[0]).slice(0, 14))}</text>`; }).join("")}</svg>`; }
+function rStats() { const L = flownLegs().sort((a, b) => a.done - b.done), fp = L.filter(x => x.fpm).slice(-40), sat = L.filter(x => x.sat != null).slice(-40), lt = L.filter(x => x.late != null), ofp = L.filter(x => x.ofp && x.fuelUsed).slice(-20);
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, bk = [[0, 100, "Under 100"], [100, 180, "100–180"], [180, 300, "180–300"], [300, 450, "300–450"], [450, 600, "450–600"], [600, 1e9, "600+"]], col = v => v < 180 ? "#1E9E5A" : v < 300 ? "#B08A45" : v < 450 ? "#C98A12" : "#D7262E";
+  const byType = {}; ST.trips.filter(t => t.status === "done" && !t.ferry).forEach(t => { const h = (t.costs && t.costs.hours) || 0; if (!h) return; const k = t.type; byType[k] = byType[k] || [0, 0]; byType[k][0] += t.profit || 0; byType[k][1] += h; });
+  const months = []; for (let i = 11; i >= 0; i--) { const d = new Date(); d.setMonth(d.getMonth() - i, 1); const k = monthKey(d.getTime()); months.push([d.toLocaleDateString("en-GB", {month: "short"}), Math.round(L.filter(x => monthKey(x.done) === k).reduce((a, x) => a + (x.act || x.blk), 0) / 6) / 10]); }
+  const tile = (k, v, s) => `<div class="card stat"><small>${k}</small><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`;
+  $("pane-stats").innerHTML = `<div class="grid g4">${tile("Average landing", fp.length ? `${Math.round(avg(fp.map(x => Math.abs(x.fpm))))} fpm` : "–", fp.length ? `best ${Math.min(...fp.map(x => Math.abs(x.fpm)))} fpm` : "")}${tile("Passenger score", sat.length ? `${Math.round(avg(sat.map(x => x.sat)))}/100` : "–", `${sat.length} legs`)}${tile("On-time departures", lt.length ? `${Math.round(lt.filter(x => x.late <= 15).length / lt.length * 100)}%` : "–", lt.length ? `average ${Math.round(avg(lt.map(x => Math.max(0, x.late))))} min late` : "flights from X-Plane")}${tile("Fuel against SimBrief", ofp.length ? `${(d => (d > 0 ? "+" : "") + d.toFixed(1))(avg(ofp.map(x => (x.fuelUsed - (x.ofp.fuel.ramp - x.ofp.fuel.land)) / Math.max(1, x.ofp.fuel.ramp - x.ofp.fuel.land) * 100)))}%` : "–", `${ofp.length} planned legs`)}</div>
+    <div class="grid g2"><div class="card"><h2>Landing rate, last ${fp.length} landings</h2>${chartLine(fp.map(x => Math.abs(x.fpm)), {min: 0, max: Math.max(400, ...fp.map(x => Math.abs(x.fpm))) * 1.05, ticks: [100, 200, 300, 400], dot: col, fmt: (v, i) => `${fp[i].cs} ${fp[i].a}–${fp[i].b}: ${v} fpm`})}</div>
+      <div class="card"><h2>Landings by rate</h2>${chartBars(bk.map(b => [b[2], fp.filter(x => Math.abs(x.fpm) >= b[0] && Math.abs(x.fpm) < b[1]).length, col(b[0] + 1)]))}</div>
+      <div class="card"><h2>Passenger score per leg</h2>${chartLine(sat.map(x => x.sat), {min: 0, max: 100, ticks: [25, 50, 75, 100], c: "#4C8DF6", dot: v => v >= 85 ? "#1E9E5A" : v >= 65 ? "#B08A45" : "#D7262E", fmt: (v, i) => `${sat[i].cs} ${sat[i].a}–${sat[i].b}: ${v}/100`})}</div>
+      <div class="card"><h2>Fuel used against the SimBrief plan</h2>${chartBars(ofp.map(x => { const p = x.ofp.fuel.ramp - x.ofp.fuel.land, d = Math.round((x.fuelUsed - p) / Math.max(1, p) * 100); return [x.cs, d, Math.abs(d) <= 5 ? "#1E9E5A" : Math.abs(d) <= 12 ? "#C98A12" : "#D7262E"]; }), {fmt: v => (v > 0 ? "+" : "") + v + "%"})}</div>
+      <div class="card"><h2>Company profit per flying hour, by type</h2>${chartBars(Object.entries(byType).map(([k, v]) => [k.replace(/^(Dassault|Gulfstream|Bombardier|Cessna|Embraer|Pilatus|Airbus|Boeing|Beechcraft) /, ""), Math.round(v[0] / v[1]), v[0] >= 0 ? "#1E9E5A" : "#D7262E"]), {fmt: v => money(v)})}</div>
+      <div class="card"><h2>Hours flown per month</h2>${chartBars(months, {fmt: v => v.toFixed(1)})}</div></div>`; }
+
+// ---------- 11. weather radar on the live map (RainViewer) ----------
+let RADAR = {on: false, layer: null, t: 0, ts: null};
+async function radarLoad() { if (!LM || !RADAR.on) return; try { const j = await getJSON("https://api.rainviewer.com/public/weather-maps.json"), fr = j && j.radar && j.radar.past && j.radar.past[j.radar.past.length - 1]; if (!fr) throw 0;
+    const url = `${j.host}${fr.path}/256/{z}/{x}/{y}/2/1_1.png`; if (RADAR.layer) LM.removeLayer(RADAR.layer); RADAR.layer = L.tileLayer(url, {opacity: .6, maxNativeZoom: 7, maxZoom: 18, zIndex: 300, attribution: "Radar © RainViewer"}).addTo(LM); RADAR.ts = fr.time * 1000; RADAR.t = Date.now(); radarLabel(); }
+  catch (e) { RADAR.ts = null; radarLabel("Radar unavailable right now"); } }
+function radarLabel(msg) { const el = $("lmRadarT"); if (el) el.textContent = msg || (RADAR.on && RADAR.ts ? `radar ${tLocal(RADAR.ts, Intl.DateTimeFormat().resolvedOptions().timeZone)}` : ""); }
+setInterval(() => { if (RADAR.on && PAGE === "live" && Date.now() - RADAR.t > 10 * 60000) radarLoad(); }, 60000);
+rLive = (f => function () { const r = f.apply(this, arguments); try { RADAR.on = !!(ST.set.radar); const fl = $("lmShowBk"); if (fl && !$("lmRadar")) fl.closest("label").insertAdjacentHTML("beforebegin", `<label class="lmck" title="Live rain radar from RainViewer"><input type="checkbox" id="lmRadar" ${RADAR.on ? "checked" : ""}> Weather radar <span class="why" id="lmRadarT"></span></label>`);
+  if (RADAR.on && LM && (!RADAR.layer || !LM.hasLayer(RADAR.layer))) radarLoad(); radarLabel(); } catch (e) {} return r; })(rLive);
+document.addEventListener("change", e => { if (e.target.id === "lmRadar") { ST.set.radar = RADAR.on = e.target.checked; save(); if (RADAR.on) radarLoad(); else { if (RADAR.layer && LM) LM.removeLayer(RADAR.layer); RADAR.layer = null; radarLabel(); } } });
+
+// ---------- pages, icons, cards ----------
+PAGES.push(["cal", "Calendar"], ["stats", "Stats"]); X06.cal = () => rCal(); X06.stats = () => rStats();
+{ const m = document.querySelector("main"); ["cal", "stats"].forEach(k => { if (!$("pane-" + k)) m.insertAdjacentHTML("beforeend", `<section class="pane" id="pane-${k}"></section>`); }); }
+Object.assign(HI, {cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 13.5h3v3h-3z"/>', stats: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'});
+APPSH.splice(APPSH.findIndex(a => a[0] === "ev") + 1, 0, ["cal", "Calendar", "cal", "#5B7FE0", "nav"], ["stats", "Stats", "stats", "#E0A33F", "nav"]);
+rMx = (f => function () { f(); try { $("pane-mx").insertAdjacentHTML("beforeend", `<div class="card"><h2>Cabin upgrades</h2><p class="why">Raise the charter rate and passenger scores. Fitted at a maintenance facility.</p><table><tbody>${ST.fleet.map(A => { const M = A.mx, wip = M && M.down && M.down.kind === "up" && M.down.until > Date.now(); return `<tr><td><b>${esc(A.reg)}</b> <span class="why">${esc(typeOf(A).name)}</span></td><td>${UPG.filter(u => upOf(A)[u[0]]).map(u => `<span class="chip ok">${esc(u[1].split(" ")[0] === "Full" ? "Galley" : u[1].split(/ (with|and|high)/)[0])}</span>`).join(" ") || `<span class="why">Standard cabin</span>`}${wip ? ` <span class="chip gold">${esc(M.down.label.replace("Cabin upgrade: ", ""))} until ${dLocal(M.down.until, "Europe/London")}</span>` : ""}</td><td class="n">${upRate(A) > 1 ? `<span class="why">rate +${Math.round((upRate(A) - 1) * 100)}%</span>` : ""}</td><td class="n"><button class="ghost" data-upform="${A.id}">Upgrades</button></td></tr>`; }).join("")}</tbody></table></div>`); } catch (e) { console.error(e); } })(rMx);
+rFin = (f => function () { f(); try { const tot = ST.fleet.reduce((a, A) => a + insPremium(A), 0);
+  $("pane-fin").insertAdjacentHTML("beforeend", `<div class="card"><h2>Insurance</h2><p class="why">Hull and liability cover for the aircraft you own, finance or lease (owners insure managed aircraft). Every incident-free month cuts the premium by 1%, down to 20% off; hard landings, tail strikes and bird strikes raise it. Claims pay repairs above the excess.</p>
+    <table><thead><tr><th>Aircraft</th><th class="n">Premium / month</th><th class="n">Rating</th><th class="n">Incident-free months</th><th class="n">Excess</th><th>Last incidents</th></tr></thead><tbody>${ST.fleet.map(A => { const I = insS(A), p = insPremium(A); return `<tr><td><b>${esc(A.reg)}</b> <span class="why">${OWNK[ownOf(A).kind]}</span></td><td class="n">${p ? money(p) : `<span class="why">owner's</span>`}</td><td class="n ${I.f > 1.05 ? "bad" : I.f < .97 ? "ok" : ""}">${I.f > 1 ? "+" : ""}${Math.round((I.f - 1) * 100)}%</td><td class="n">${I.free}</td><td class="n">${money(insDeduct(A))}</td><td class="why">${I.inc.slice(0, 2).map(x => `${esc(x.what)} (${dLocal(x.t, "Europe/London")})`).join(" · ") || "None"}</td></tr>`; }).join("")}</tbody></table><p class="why">Total premiums: <b>${money(tot)}</b> a month.</p></div>`); } catch (e) { console.error(e); } })(rFin);
+document.addEventListener("click", e => { const g = s => e.target.closest(s); let b;
+  if ((b = g("[data-calm]"))) { const v = +b.dataset.calm; CALM = v === 0 ? 0 : CALM + v; rCal(); return; }
+  if ((b = g("[data-upform]"))) return upForm(+b.dataset.upform);
+  if ((b = g("[data-upbuy]"))) { const [id, k] = b.dataset.upbuy.split(":"); return upBuy(+id, k); } });
+document.head.insertAdjacentHTML("beforeend", `<style>
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}.cal-h{font-size:11.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;padding:0 4px}
+.cal-d{min-height:96px;border:1px solid var(--line);border-radius:12px;padding:5px;display:flex;flex-direction:column;gap:3px;overflow:hidden}.cal-d.x{border:0}.cal-d.td{box-shadow:inset 0 0 0 2px var(--gold)}.cal-d .n{font-weight:700;font-size:12px;color:var(--mute)}
+.cal-e{font-size:11px;line-height:1.25;padding:2px 5px;border-radius:6px;background:color-mix(in srgb,var(--c) 16%,transparent);border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cal-e.ps{opacity:.7;font-style:italic}.cal-e.dn{opacity:.5}.cal-e.mx{--c:#7C8796}
+.cal-ev{font-size:10.5px;font-weight:600;color:#7A5A1F;background:#F5ECDC;border-radius:6px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>`);

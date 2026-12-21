@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.13.0",
-  "displayVersion": "0.14",
+  "version": "1.14.0",
+  "displayVersion": "0.15",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 1982127,
-  "sha256": "dfc960b8fe0142d170a83ab65ddea903ed35fe1d737c6d280d9a03dd72a9e003",
-  "notes": "SimBrief flight plan import",
+  "size": 2015001,
+  "sha256": "976b9388480ed12abc5b4bd8cf41ebf30b90c40b5438beee25668781ee957df1",
+  "notes": "Advance bookings and calendar; cabin upgrades; insurance; stats; weather radar",
   "released": "2026-12-21"
 }

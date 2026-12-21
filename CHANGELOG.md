@@ -1,5 +1,29 @@
 # Ember Aviation changelog
 
+## 0.15
+
+- **Bookings weeks ahead.** Some clients now book 1 to 7 weeks in advance, especially for upcoming events (the WEF in Davos, the Super Bowl, Cheltenham and more), ski weeks and holidays.
+  - Advance requests are marked with the departure date and give you up to two days to answer. They depart from the aircraft's home base.
+  - A booking can't clash with another trip on the same aircraft; you're told what it clashes with.
+  - The day before, operations book a positioning flight to wherever the trip starts, if the aircraft is elsewhere.
+  - An aircraft with a booking weeks away still takes requests in the meantime.
+- **Calendar.** A new Calendar app shows each month with every flight (coloured by aircraft), positioning flights, hangar time and events, plus a list of what's coming up.
+- **Cabin upgrades.** From the Hangar, fit Starlink Wi-Fi, cabin entertainment, a full galley, a cabin refurbishment, a crew rest area or lie-flat seats and a private suite.
+  - Each one raises the charter rate (1% to 6%) and the passenger score, and passengers mention them in reviews.
+  - Starlink ends Wi-Fi failures. The rest area and suites help most on flights over 5 hours.
+  - The aircraft spends 2 to 14 days in the hangar while the work is done.
+- **Insurance and incidents.** Aircraft you own, finance or lease pay a monthly premium.
+  - Every incident-free month lowers it by 1%, to as little as 20% off. Hard landings, bird strikes and now tail strikes raise it.
+  - A tail strike is detected from X-Plane's pitch at touchdown, against the type's limit.
+  - Claims pay the repair above the excess. A new Insurance card on Money shows each aircraft's premium, rating, incident-free months and incidents.
+- **Stats.** A new Stats app with your average and best landing, passenger score, on-time departures and fuel against SimBrief, plus charts:
+  - landing rate over your last 40 landings, and landings by rate
+  - passenger score per leg
+  - fuel used against the plan
+  - profit per flying hour by type
+  - hours flown per month
+- **Weather radar on the live map.** Tick "Weather radar" for live rain radar from RainViewer over the map. It refreshes every 10 minutes and shows the time of the radar image.
+
 ## 0.14
 
 - **SimBrief flight plans.** Add your SimBrief username in Settings, and the app reads your latest flight plan for each leg. Only the username is used: no API key or password.
