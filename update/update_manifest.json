@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.12.0",
-  "displayVersion": "0.13",
+  "version": "1.13.0",
+  "displayVersion": "0.14",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 1970352,
-  "sha256": "9d96be9790b9997951af0e64c3dc1238b4df01cee1a87d816672f380343350ea",
-  "notes": "Live map fits the window; version in the status bar",
-  "released": "2026-12-20"
+  "size": 1982127,
+  "sha256": "dfc960b8fe0142d170a83ab65ddea903ed35fe1d737c6d280d9a03dd72a9e003",
+  "notes": "SimBrief flight plan import",
+  "released": "2026-12-21"
 }

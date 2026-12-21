@@ -1463,3 +1463,60 @@ function liveFitBox() { const w = document.querySelector(".lmw"), m = document.q
   w.style.height = h + "px"; if (LM) LM.invalidateSize(); }
 rLive = (f => function () { const r = f.apply(this, arguments); requestAnimationFrame(liveFitBox); return r; })(rLive);
 window.addEventListener("resize", () => requestAnimationFrame(liveFitBox));
+
+// =====================================================================
+// 0.14: SimBrief flight plan import by username (never an API key): planned fuel, route and times on each leg,
+// compared with what was flown; the planned route on the live map
+// =====================================================================
+const sbS = () => (ST.sb = Object.assign({user: "", auto: true}, ST.sb || {}));
+const sbNum = x => { const n = parseFloat(x); return isFinite(n) ? n : 0; };
+function sbParse(j) { if (!j || !j.origin || !j.destination) throw new Error(j && j.fetch && j.fetch.status ? j.fetch.status : "No flight plan found for that username.");
+  const P = j.params || {}, G = j.general || {}, F = j.fuel || {}, Tm = j.times || {}, W = j.weights || {}, A = j.aircraft || {}, lbs = String(P.units || "kgs").toLowerCase().startsWith("lb"), kg = x => Math.round(sbNum(x) * (lbs ? .45359 : 1));
+  const alt = Array.isArray(j.alternate) ? j.alternate[0] : j.alternate, fx = (j.navlog && j.navlog.fix) ? [].concat(j.navlog.fix) : [];
+  return {id: String(P.request_id || P.time_generated || Date.now()), gen: sbNum(P.time_generated) * 1000 || Date.now(), orig: j.origin.icao_code, dest: j.destination.icao_code, alt: alt && alt.icao_code || "",
+    cs: (j.atc && j.atc.callsign) || `${G.icao_airline || ""}${G.flight_number || ""}`, reg: A.reg || "", type: A.icaocode || "", route: G.route || "", fl: sbNum(G.initial_altitude), dist: Math.round(sbNum(G.route_distance || G.air_distance)),
+    ete: Math.round(sbNum(Tm.est_time_enroute) / 60), block: Math.round(sbNum(Tm.est_block) / 60), ci: G.costindex || "",
+    fuel: {ramp: kg(F.plan_ramp), tof: kg(F.plan_takeoff), burn: kg(F.enroute_burn), taxi: kg(F.taxi), land: kg(F.plan_landing), res: kg(F.reserve), altb: kg(F.alternate_burn), cont: kg(F.contingency), extra: kg(F.extra)},
+    tow: kg(W.est_tow), ldw: kg(W.est_ldw), mtow: kg(W.max_tow), pax: sbNum(W.pax_count),
+    fixes: fx.map(f => [sbNum(f.pos_lat), sbNum(f.pos_long), f.ident || "", f.type || ""]).filter(f => f[0] || f[1])}; }
+async function sbFetch() { const u = sbS().user.trim(); if (!u) throw new Error("Add your SimBrief username in Settings first."); if (!/^[\w.\-@ ]{2,40}$/.test(u)) throw new Error("That SimBrief username doesn't look right.");
+  return sbParse(await getJSON(`https://www.simbrief.com/api/xml.fetcher.php?username=${encodeURIComponent(u)}&json=1&t=${Date.now()}`)); }
+const sbMatch = (o, L) => o.orig === L.a && (o.dest === L.b || o.dest === L.divFrom);
+function sbAttach(t, i, o) { const L = t.legs[i]; L.ofp = o; L.fuel = Math.max(1, o.fuel.ramp - o.fuel.land) || L.fuel; save(); render();
+  toast(`SimBrief plan attached to ${L.cs}: ${o.fl ? "FL" + Math.round(o.fl / 100) + " · " : ""}${fmtN(o.fuel.burn)} kg trip fuel · ${hm(o.ete)} en route${o.alt ? " · alternate " + o.alt : ""}.`); }
+async function sbImport(tid, i, quiet) { const t = byTrip(tid), L = t && t.legs[i]; if (!L) return false;
+  try { const o = await sbFetch(); if (!sbMatch(o, L)) { if (!quiet) modal(`<h2>Latest SimBrief plan doesn't match</h2><p>Your latest plan is <b>${esc(o.cs)} ${esc(o.orig)} → ${esc(o.dest)}</b>, generated ${dLocal(o.gen, "Europe/London")} ${tLocal(o.gen, "Europe/London")}. This leg is <b>${esc(L.cs)} ${L.a} → ${L.b}</b>.</p><p class="why">Generate the plan for this leg in SimBrief (the SimBrief button fills it in), then import again.</p><div class="row"><span class="sp"></span><button class="ghost" data-close>OK</button><button class="gold" data-sbforce="${tid}:${i}">Attach it anyway</button></div>`); SBLAST = o; return false; }
+    sbAttach(t, i, o); return true; } catch (e) { if (!quiet) toast(`SimBrief: ${e.message || "couldn't reach SimBrief"}`); return false; } }
+let SBLAST = null, SBWATCH = null;
+// after the SimBrief button opens a dispatch page, look for the new plan for 20 minutes and attach it when it appears
+async function sbWatchTick() { const W = SBWATCH; if (!W || !sbS().user || !sbS().auto) return; if (Date.now() > W.until) { SBWATCH = null; return; } const t = byTrip(W.tid), L = t && t.legs[W.i]; if (!L || L.done) { SBWATCH = null; return; }
+  try { const o = await sbFetch(); if (o.gen >= W.since - 60000 && sbMatch(o, L) && (!L.ofp || L.ofp.id !== o.id)) { sbAttach(t, W.i, o); notify("Ember Aviation · SimBrief plan attached", `${L.cs} ${L.a}–${L.b}: ${fmtN(o.fuel.burn)} kg trip fuel, ${hm(o.ete)} en route.`); SBWATCH = null; } } catch (e) {} }
+setInterval(sbWatchTick, 30000);
+document.addEventListener("click", e => { const b = e.target.closest("[data-sb]"); if (b && sbS().user && sbS().auto) { const [tid, i] = b.dataset.sb.split(":").map(Number); SBWATCH = {tid, i, since: Date.now(), until: Date.now() + 20 * 60000}; setTimeout(() => toast("Generate the plan in SimBrief: it will attach to this leg by itself."), 400); } }, true);
+document.addEventListener("click", e => { const g = s => e.target.closest(s); let b;
+  if ((b = g("[data-sbimp]"))) { const [tid, i] = b.dataset.sbimp.split(":").map(Number); b.disabled = true; b.textContent = "Importing…"; sbImport(tid, i).finally(() => { b.disabled = false; b.textContent = "Import plan"; }); return; }
+  if ((b = g("[data-sbforce]"))) { const [tid, i] = b.dataset.sbforce.split(":").map(Number), t = byTrip(tid); closeModal(); if (t && SBLAST) sbAttach(t, i, SBLAST); return; }
+  if (g("[data-sbtest]")) { const u = $("sbUser"); if (u) { sbS().user = u.value.trim(); save(); } const out = $("sbTestOut"); if (out) out.textContent = "Checking SimBrief…"; sbFetch().then(o => { if (out) out.innerHTML = `Latest plan: <b>${esc(o.cs)} ${esc(o.orig)} → ${esc(o.dest)}</b> (${esc(o.type)}${o.reg ? " " + esc(o.reg) : ""}), generated ${dLocal(o.gen, "Europe/London")} ${tLocal(o.gen, "Europe/London")}.`; }).catch(er => { if (out) out.textContent = er.message || "Couldn't reach SimBrief."; }); return; } });
+document.addEventListener("change", e => { if (e.target.id === "sbUser") { sbS().user = e.target.value.trim(); save(); } if (e.target.id === "sbAuto") { sbS().auto = e.target.checked; save(); } });
+simCardHTML = (f => function () { const S = sbS(); return f() + `<div class="card"><h2>SimBrief</h2><p class="why">Your SimBrief username lets the app read your latest flight plan: fuel, route and times for each leg. Only the username is used, never an API key or password.</p>
+  <label>SimBrief username<input id="sbUser" value="${esc(S.user)}" placeholder="e.g. jcarter" autocomplete="off" spellcheck="false"></label>
+  <label style="flex-direction:row;align-items:center;gap:8px;margin-top:8px;color:var(--ink)"><input type="checkbox" id="sbAuto" style="width:auto" ${S.auto ? "checked" : ""}> After I open SimBrief from a leg, attach the new plan by itself</label>
+  <div class="row" style="margin-top:10px"><button class="ghost" data-sbtest>Check my latest plan</button></div><p class="why" id="sbTestOut" style="margin:8px 0 0"></p></div>`; })(simCardHTML);
+// the leg table: an Import button beside SimBrief, and the plan against what was flown
+legsTable = (f => function (t, live) { let h = f.apply(this, arguments); try {
+  h = h.replace(/(<button class="ghost" data-sb="(\d+):(\d+)">SimBrief<\/button>)/g, (m, all, tid, i) => `${all} <button class="ghost" data-sbimp="${tid}:${i}" title="Read your latest SimBrief plan for this leg">${t.legs[+i] && t.legs[+i].ofp ? "Re-import" : "Import plan"}</button>`);
+  const rows = t.legs.map(L => { const o = L.ofp; if (!o) return ""; const fu = Math.max(0, o.fuel.ramp - o.fuel.land);
+    let x = `<b>${esc(L.cs)}</b> SimBrief: ${o.fl ? `FL${Math.round(o.fl / 100)} · ` : ""}${fmtN(o.dist)} nm · ${hm(o.ete)} en route${o.block ? `, ${hm(o.block)} block` : ""} · ramp ${fmtN(o.fuel.ramp)} kg, trip ${fmtN(o.fuel.burn)} kg, landing ${fmtN(o.fuel.land)} kg${o.alt ? ` · alternate ${esc(o.alt)}` : ""}${o.tow ? ` · TOW ${fmtN(o.tow)} kg${o.mtow ? ` of ${fmtN(o.mtow)}` : ""}` : ""}${o.cs && o.cs !== L.cs ? ` · <span class="warn">filed as ${esc(o.cs)}</span>` : ""}<br><span style="font-family:ui-monospace,Consolas,monospace;font-size:11.5px">${esc(o.route.length > 220 ? o.route.slice(0, 220) + "…" : o.route)}</span>`;
+    if (L.done) { const bl = L.act || 0, pb = o.block || (o.ete + 20), d = bl - pb, fuel = L.fuelUsed || 0, df = fuel && fu ? Math.round((fuel - fu) / fu * 100) : null;
+      x += `<br>Flown: block ${hm(bl)} vs ${hm(pb)} planned (${d >= 0 ? "+" : "−"}${hm(Math.abs(d))})${fuel ? ` · fuel used ${fmtN(fuel)} kg vs ${fmtN(fu)} kg planned (<span class="${Math.abs(df) <= 5 ? "ok" : Math.abs(df) <= 12 ? "warn" : "bad"}">${df > 0 ? "+" : ""}${df}%</span>)` : ""}`; }
+    return x; }).filter(Boolean);
+  if (rows.length) h += `<div class="why" style="margin-top:8px;line-height:1.6;border-left:3px solid #E2554F;padding-left:10px">${rows.join("<br>")}</div>`; } catch (e) {} return h; })(legsTable);
+// live map: the filed route instead of the great circle, with the waypoints
+liveStatic = (f => function () { const r = f.apply(this, arguments); try { const ll = liveLeg(), o = ll && ll.L.ofp; if (!LM || !o || o.fixes.length < 2) return r;
+  const pts = [[AP[ll.L.a].la, AP[ll.L.a].lo]].concat(o.fixes.map(x => [x[0], x[1]])).concat([[AP[o.dest] ? AP[o.dest].la : AP[ll.L.b].la, AP[o.dest] ? AP[o.dest].lo : AP[ll.L.b].lo]]);
+  for (let k = 1; k < pts.length; k++) { while (pts[k][1] - pts[k - 1][1] > 180) pts[k][1] -= 360; while (pts[k][1] - pts[k - 1][1] < -180) pts[k][1] += 360; }
+  LML.route.eachLayer(l => { if (l instanceof L.Polyline && !(l instanceof L.Polygon)) LML.route.removeLayer(l); });
+  L.polyline(pts, {color: "#141E3C", weight: 6, opacity: .25}).addTo(LML.route); L.polyline(pts, {color: "#E2554F", weight: 2.5, opacity: .95}).bindTooltip(`SimBrief route: ${esc(o.route.slice(0, 160))}`).addTo(LML.route);
+  o.fixes.forEach(x => { if (x[3] === "apt" || !x[2] || /^TOC|TOD$/.test(x[2])) return; L.circleMarker([x[0], x[1]], {radius: 2.5, color: "#E2554F", weight: 1, fillColor: "#fff", fillOpacity: 1}).bindTooltip(esc(x[2])).addTo(LML.route); });
+  LML.gc = pts; } catch (e) { console.error(e); } return r; })(liveStatic);
+liveUpdate = (f => function () { const r = f.apply(this, arguments); try { const ll = liveLeg(), o = ll && ll.L.ofp, box = $("lmFlight"); if (o && box) box.insertAdjacentHTML("beforeend", `<p class="why" style="margin:8px 0 0;border-left:3px solid #E2554F;padding-left:8px">SimBrief: ${o.fl ? `FL${Math.round(o.fl / 100)} · ` : ""}${hm(o.ete)} en route · landing fuel ${fmtN(o.fuel.land)} kg${XP.ok && XP.v.fuel != null && XP.phase === "air" && o.fuel.tof ? ` · now ${fmtN(XP.v.fuel)} kg` : ""}${o.alt ? ` · alternate ${esc(o.alt)}` : ""}</p>`); } catch (e) {} return r; })(liveUpdate);

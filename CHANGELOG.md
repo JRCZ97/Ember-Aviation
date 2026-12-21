@@ -1,5 +1,14 @@
 # Ember Aviation changelog
 
+## 0.14
+
+- **SimBrief flight plans.** Add your SimBrief username in Settings, and the app reads your latest flight plan for each leg. Only the username is used: no API key or password.
+  - **Attaches itself:** press SimBrief on a leg, generate the plan, and it's attached to that leg within about 30 seconds. Or press "Import plan" whenever you like. A plan for a different route is flagged, and you can choose to attach it anyway.
+  - **On the leg:** cruise level, distance, time en route and block time, ramp, trip and landing fuel, the alternate, take-off weight against the maximum, and the filed route. The leg's fuel cost estimate uses the plan.
+  - **Plan against reality:** once the leg is flown, it shows your block time against the plan and the fuel you used against the planned fuel, as a percentage (green within 5%).
+  - **Live map:** the map draws the filed route with its waypoints instead of a straight great circle. The live panel shows the planned cruise level, time en route, landing fuel and alternate, plus the fuel you have now.
+  - A plan filed under a different callsign is flagged.
+
 ## 0.13
 
 - **Fixed:** the live map was too tall for the window, so the bottom of it and the panels beside it were cut off. It now fits the space between the top bar and the dock at any window size. The map buttons have moved to the top of the map.
