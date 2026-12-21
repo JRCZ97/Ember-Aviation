@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.15.0",
-  "displayVersion": "0.16",
+  "version": "1.16.0",
+  "displayVersion": "0.17",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 2047369,
-  "sha256": "3bfb4d40eb66a35af3212d12a4cfcd23eccb34224882f02566737fbf26d73c47",
-  "notes": "Requests fit around bookings; shuttles; reputation; rivals; special charters; crew night stops",
+  "size": 2056387,
+  "sha256": "f7bfef59995e713709b4c00ef4cd8333662180718a9f721cb2e8570e6ea7f462",
+  "notes": "Home screen pages, request cards, tidier top bar, page icons, banners",
   "released": "2026-12-21"
 }

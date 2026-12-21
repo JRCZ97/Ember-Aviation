@@ -1813,3 +1813,50 @@ rHome = (f => function () { f(); try { const s = document.querySelector("#pane-h
 makeTrip = (f => function (A) { for (let i = 0; i < 10; i++) { const t = f.apply(this, arguments); if (!t || !A || fitsCal(A, t)) return t; } return null; })(makeTrip);
 // keep the top bar on one line: Settings is in the dock and the status bar
 document.head.insertAdjacentHTML("beforeend", `<style>body.tab .top [data-opendrawer],body.tab .top #xpPill{display:none}body.tab .top select{font-size:13px;padding-right:28px}body.tab .top #acPick{min-width:210px}</style>`);
+
+// =====================================================================
+// 0.17: interface: home screen in two swipeable pages; request cards; a top bar that fits the page; page icons; banners
+// =====================================================================
+// the most-used apps on the first page
+{ const first = ["req", "trips", "live", "fleet", "cal", "fin", "log", "cli", "mx", "mkt", "car", "set"], order = first.concat(APPSH.map(a => a[0]).filter(k => !first.includes(k))), byK = Object.fromEntries(APPSH.map(a => [a[0], a]));
+  const re = order.map(k => byK[k]).filter(Boolean); APPSH.length = 0; re.forEach(a => APPSH.push(a)); }
+const HPER = 12;
+rHome = (f => function () { f(); try { const g = document.querySelector("#pane-home .hgrid"); if (!g) return; const pages = []; for (let i = 0; i < APPSH.length; i += HPER) pages.push(APPSH.slice(i, i + HPER)); const n = pages.length, p = Math.min(ST.set.hpage || 0, n - 1);
+  g.outerHTML = `<div class="hpager" data-pages="${n}"><button class="hpar l" data-hpage="-1" aria-label="Previous page" ${p ? "" : "hidden"}>‹</button><div class="hpview"><div class="hptrack" style="transform:translateX(-${p * 100}%)">${pages.map(P => `<div class="hgrid">${P.map(a => gIcon(a, true)).join("")}</div>`).join("")}</div></div><button class="hpar r" data-hpage="1" aria-label="Next page" ${p < n - 1 ? "" : "hidden"}>›</button></div>
+    <div class="hdots" role="tablist">${pages.map((_, i) => `<button class="${i === p ? "on" : ""}" data-hpgo="${i}" aria-label="Page ${i + 1}"></button>`).join("")}</div>`; } catch (e) { console.error(e); } })(rHome);
+function hGo(p) { const v = document.querySelector(".hpager"); if (!v) return; const n = +v.dataset.pages; p = Math.max(0, Math.min(n - 1, p)); ST.set.hpage = p; save();
+  v.querySelector(".hptrack").style.transform = `translateX(-${p * 100}%)`; v.querySelector(".hpar.l").hidden = !p; v.querySelector(".hpar.r").hidden = p >= n - 1; document.querySelectorAll(".hdots button").forEach((b, i) => b.classList.toggle("on", i === p)); }
+document.addEventListener("click", e => { const a = e.target.closest("[data-hpage]"); if (a) { hGo((ST.set.hpage || 0) + +a.dataset.hpage); return; } const d = e.target.closest("[data-hpgo]"); if (d) hGo(+d.dataset.hpgo); });
+// swipe, scroll wheel and arrow keys turn the page
+{ let x0 = null, wl = 0; document.addEventListener("pointerdown", e => { if (e.target.closest(".hpview")) x0 = e.clientX; });
+  document.addEventListener("pointerup", e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 60) { hGo((ST.set.hpage || 0) + (dx < 0 ? 1 : -1)); e.preventDefault(); } });
+  document.addEventListener("wheel", e => { if (PAGE !== "home" || !e.target.closest(".hpview") || Math.abs(e.deltaX) < Math.abs(e.deltaY) * .8 && Math.abs(e.deltaY) < 40) return; const now = Date.now(); if (now - wl < 600) return; wl = now; hGo((ST.set.hpage || 0) + ((e.deltaX || e.deltaY) > 0 ? 1 : -1)); }, {passive: true});
+  document.addEventListener("keydown", e => { if (PAGE !== "home" || document.querySelector(".ov") || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || "")) return; if (e.key === "ArrowRight") hGo((ST.set.hpage || 0) + 1); if (e.key === "ArrowLeft") hGo((ST.set.hpage || 0) - 1); }); }
+// request cards: the aircraft's colour, when it leaves, and the numbers that matter
+offerHTML = (f => function (o) { let h = f(o); try { const A = ST.fleet.find(a => a.id === o.ac) || {reg: o.reg}, L0 = o.legs.find(L => !L.pos) || o.legs[0], c = estCosts(o), prof = o.quote - c.total;
+  h = h.replace('<div class="offer">', `<div class="offer oc" style="--ac:${acCol(A)}">`);
+  h = h.replace('<div style="margin:10px 0">', `<div class="ocdep"><span>Departs <b>${dLocal(L0.dep, tzOf(L0.a))} ${tLocal(L0.dep, tzOf(L0.a))}</b> local from ${esc(L0.a)}</span><span>${o.legs.filter(L => !L.pos).length} leg${o.legs.filter(L => !L.pos).length === 1 ? "" : "s"} · ${hm(c.hours * 60)} flying · ${c.nights ? `${c.nights} night${c.nights > 1 ? "s" : ""} away` : "back the same day"}</span><span class="${prof >= 0 ? "ok" : "bad"}">profit ${money(prof)}</span></div><div style="margin:10px 0">`); } catch (e) {} return h; })(offerHTML);
+rReq = (f => function () { f(); try { const n = ST.offers.filter(o => ST.fleet.some(a => a.id === o.ac)).length, h = [...document.querySelectorAll("#pane-req .card h2")].find(x => x.textContent === "Charter requests"); if (h) h.innerHTML = `Charter requests <span class="chip">${n}</span>`; } catch (e) {} })(rReq);
+// the request filters only where they're used; each page title gets its app's icon
+{ const _r = render; render = function () { _r.apply(this, arguments); try { const onReq = PAGE === "req"; ["legSel", "ftSel", "whenSel", "findBtn"].forEach(id => { const el = $(id); if (el) el.style.display = onReq ? "" : "none"; });
+  const t = $("title"), a = APPSH.find(x => x[0] === PAGE) || (PAGE === "live" ? APPSH.find(x => x[0] === "live") : null); let ic = $("titleIco"); if (!ic && t) { t.insertAdjacentHTML("beforebegin", `<span id="titleIco" class="tico"></span>`); ic = $("titleIco"); }
+  if (ic) { if (a) { ic.style.setProperty("--t", a[3]); ic.innerHTML = hic(a[2], 22); ic.style.display = ""; } else ic.style.display = "none"; } } catch (e) {} }; }
+document.head.insertAdjacentHTML("beforeend", `<style>
+/* home pages */
+.hpager{position:relative;max-width:900px;margin:0 auto}.hpview{overflow:hidden;padding:6px 0 4px;touch-action:pan-y}.hptrack{display:flex;transition:transform .45s cubic-bezier(.2,.8,.25,1)}.hptrack>.hgrid{flex:0 0 100%;max-width:none;margin:0;align-content:start}
+.hpar{position:absolute;top:50%;transform:translateY(-60%);z-index:2;width:38px;height:38px;border-radius:50%;padding:0;font-size:22px;line-height:1;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(12px)}.hpar.l{left:-54px}.hpar.r{right:-54px}.hpar:hover{background:rgba(255,255,255,.26)}
+@media(max-width:1100px){.hpar.l{left:-8px}.hpar.r{right:-8px}}
+.hdots{display:flex;justify-content:center;gap:9px;margin:14px 0 6px}.hdots button{width:8px;height:8px;padding:0;border-radius:50%;background:rgba(255,255,255,.35);border:0}.hdots button.on{background:#fff;width:22px;border-radius:5px}
+/* request cards */
+#pane-req .offer.oc{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ac);border-radius:20px;padding:16px 20px;margin-bottom:14px;box-shadow:0 1px 2px rgba(20,30,60,.06),0 10px 28px rgba(20,30,60,.06)}
+#pane-req .offer.oc .row:first-child b[style*="Barlow"]{font-size:26px!important}
+.ocdep{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0;font-size:13px;color:var(--mute)}.ocdep b{color:var(--ink)}.ocdep .ok{color:#1E9E5A;font-weight:600}.ocdep .bad{color:var(--red);font-weight:600}
+.offer table th,.offer table td{padding:6px 8px;font-size:13px}.offer table td .why{font-size:11.5px}
+#pane-req .card .row>[data-find]{display:none}
+main table tbody tr:hover{background:color-mix(in srgb,var(--fill) 70%,transparent)}
+/* title icon */
+.tico{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;color:#fff;margin-right:-4px;background:radial-gradient(120% 90% at 30% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 55%),linear-gradient(155deg,var(--t),color-mix(in srgb,var(--t) 70%,#000));box-shadow:inset 0 1px 1px rgba(255,255,255,.6),0 4px 10px color-mix(in srgb,var(--t) 35%,transparent)}
+/* banners instead of a toast over the content */
+#toast{top:5px!important;bottom:auto!important;padding-top:8px!important;padding-bottom:8px!important;transform:translate(-50%,-14px)!important;background:linear-gradient(150deg,rgba(26,38,74,.94),rgba(14,22,46,.96))!important;backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.18);border-radius:16px!important;padding:12px 18px!important;box-shadow:0 14px 36px rgba(3,8,26,.4);font-size:14px;max-width:min(680px,86vw)!important;z-index:70!important}
+#toast.on{transform:translate(-50%,0)!important}
+</style>`);

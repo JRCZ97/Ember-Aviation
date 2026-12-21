@@ -1,5 +1,14 @@
 # Ember Aviation changelog
 
+## 0.17
+
+- **Home screen in pages.** The home screen now has two pages of apps, like a tablet. The 12 you use most are on the first page and the rest on the second. Swipe, scroll, use the arrows or dots, or press ← and → to change page. Nothing is hidden under the dock any more.
+- **Cleaner request cards.** Each request is now its own card with a colour strip for the aircraft, a bigger price, and a line showing when it leaves, how many legs, the flying time, nights away and the profit. The leg table is more compact, and the Charter requests header shows how many are waiting.
+- **A tidier top bar.** The legs, flight time and When pickers and Find requests now only show on the Requests page. Other pages show just the page title and the aircraft picker.
+- **Page icons.** Every page title has its app's glass icon.
+- **Notifications at the top.** Messages appear as a banner over the status bar instead of covering content above the dock.
+- **Tables** highlight the row under the pointer.
+
 ## 0.16
 
 - **Fixed: bookings no longer block the days in between.** Requests now only offer trips that fit around the aircraft's calendar bookings, including the time to reposition for the next one. Before, many same-day requests ran into a booking later on and couldn't be accepted.
