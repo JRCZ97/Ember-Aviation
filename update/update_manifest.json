@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.20.0",
-  "displayVersion": "0.21",
+  "version": "1.21.0",
+  "displayVersion": "0.22",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3093110,
-  "sha256": "73ad573392fd891a515e603e0b6ad5c0d92c6158acd38a58d15295481dd96129",
-  "notes": "0.21: a flight can only be counted once; double-counted hours and landings repaired",
-  "released": "2026-12-21"
+  "size": 3093829,
+  "sha256": "8e4a495c0ca0e2751dfebad631eb72818c799040e9be471c16583196d8e36cc4",
+  "notes": "Progress is now written to a save file too",
+  "released": "2026-12-22"
 }

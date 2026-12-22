@@ -33,17 +33,19 @@ const TYPES = [
 const typeOf = A => A && A.custom ? A.custom : (TYPES.find(t => t.name === (A && A.type)) || TYPES[22]);
 
 // ---------- state ----------
-const KEY = "emberAviation.v1";
-let ST = null, LOADED = false, SAVET = null;
+// the desktop save file can't have a dot in its name, so it has its own key
+const KEY = "emberAviation.v1", FKEY = "emberAviation";
+let ST = null, LOADED = false, SAVET = null, SAVEBAD = false;
 const fresh = () => ({v: 1, pilot: "", fleet: [], sel: null, offers: [], trips: [], set: {cur: "GBP", cs: "reg", prefix: "EMA", auto: true, freq: "normal", capital: 0, theme: "light"}, seq: 100, nextOffer: 0, lastVer: null, made: Date.now()});
 async function load() {
-  let raw = null; try { if (DESK) raw = await Neutralino.storage.getData(KEY); } catch (e) {}
-  if (!raw) { try { raw = localStorage.getItem(KEY); } catch (e) {} }
+  let raw = null, web = null; try { if (DESK) raw = await Neutralino.storage.getData(FKEY); } catch (e) { /* no save file yet */ }
+  try { web = localStorage.getItem(KEY); } catch (e) {}
+  const at = x => { try { return JSON.parse(x).saved || 1; } catch (e) { return 0; } }; if (web && at(web) > (raw ? at(raw) : 0)) raw = web;   // whichever was saved last
   try { ST = Object.assign(fresh(), raw ? JSON.parse(raw) : {}); ST.set = Object.assign(fresh().set, ST.set || {}); } catch (e) { ST = fresh(); }
   LOADED = true;
 }
 function save() { if (!LOADED) return; clearTimeout(SAVET); SAVET = setTimeout(saveNow, 300); }
-async function saveNow() { if (!LOADED) return; const raw = JSON.stringify(ST); try { localStorage.setItem(KEY, raw); } catch (e) {} if (DESK) { try { await Neutralino.storage.setData(KEY, raw); } catch (e) {} } }
+async function saveNow() { if (!LOADED) return; ST.saved = Date.now(); const raw = JSON.stringify(ST); try { localStorage.setItem(KEY, raw); } catch (e) {} if (DESK) { try { await Neutralino.storage.setData(FKEY, raw); SAVEBAD = false; } catch (e) { if (!SAVEBAD) toast("Your progress couldn't be saved to disk. Save a backup from Settings."); SAVEBAD = true; } } }
 const ac = () => ST.fleet.find(a => a.id === ST.sel) || ST.fleet[0] || null;
 const byTrip = id => ST.trips.find(t => t.id === id);
 

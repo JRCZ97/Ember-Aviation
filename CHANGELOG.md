@@ -1,5 +1,9 @@
 # Ember Aviation changelog
 
+## 0.22
+
+- **Fixed:** your progress is now also written to a save file. Until now it was only kept in the app's built-in browser storage, so clearing that could have lost it. Everything you have carries over, and the app tells you if it ever can't save.
+
 ## 0.21
 
 - **Fixed:** one flight could be counted twice, giving two landings and double the hours. It happened when X-Plane logged a leg and the same leg was also marked flown. A leg can now only be logged once, and a trip can only be completed once.
