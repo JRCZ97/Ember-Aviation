@@ -344,12 +344,13 @@ async function xpConnect() {
   try { try { const c = await getJSON(`${base}/api/capabilities`), v = c && c.api && c.api.versions; XP.ver = v && v.length ? v[v.length - 1] : "v1"; } catch (e) { XP.ver = "v1"; }
     const list = await getJSON(`${base}/api/${XP.ver}/datarefs?${Object.values(DR).map(n => "filter[name]=" + n).join("&")}`); XP.ids = {};
     (list.data || []).forEach(d => { const k = Object.keys(DR).find(k => DR[k] === d.name); if (k) XP.ids[d.id] = k; }); if (!Object.keys(XP.ids).length) throw new Error("no datarefs");
+    XP.v.liv = XP.v.tail = ""; try { const q = await getJSON(`${base}/api/${XP.ver}/datarefs?filter[name]=${DRLIV}`); (q.data || []).forEach(d => { if (d.name === DRLIV) XP.ids[d.id] = "liv"; }); } catch (e) {}   // asked for separately, so a sim without it still connects
   } catch (e) { xpPill(); return xpRetry(); }
   const ws = new WebSocket(`ws://localhost:${port}/api/${XP.ver}`); XP.ws = ws; let opened = false;
   const to = setTimeout(() => { if (!opened) { ws.onclose = null; try { ws.close(); } catch (e) {} XP.ws = null; xpRetry(); } }, 5000);
   ws.onopen = () => { opened = true; clearTimeout(to); XP.ok = true; XP.phase = "unknown"; XP.vsBuf = []; ws.send(JSON.stringify({req_id: 1, type: "dataref_subscribe_values", params: {datarefs: Object.keys(XP.ids).map(id => ({id: +id}))}})); toast("Connected to X-Plane."); xpPill(); };
   ws.onmessage = ev => { let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; } if (msg.type !== "dataref_update_values") return;
-    for (const [id, val] of Object.entries(msg.data || {})) { const k = XP.ids[id]; if (!k) continue; XP.v[k] = k === "tail" ? (() => { try { return atob(val).replace(/\0.*$/s, "").trim(); } catch (e) { return ""; } })() : (Array.isArray(val) ? val[0] : val); }
+    for (const [id, val] of Object.entries(msg.data || {})) { const k = XP.ids[id]; if (!k) continue; XP.v[k] = k === "tail" || k === "liv" ? (() => { try { return atob(val).replace(/\0.*$/s, "").trim(); } catch (e) { return ""; } })() : (Array.isArray(val) ? val[0] : val); }
     xpTick(); };
   ws.onclose = () => { clearTimeout(to); const was = XP.ok; XP.ws = null; XP.ok = false; if (was) toast("Lost the connection to X-Plane."); xpPill(); xpRetry(); };
   ws.onerror = () => {}; }
@@ -359,13 +360,21 @@ const nmTo = (k, la, lo) => { const A = AP[k]; if (!A) return 1e9; const r = Mat
 const nearestApt = (la, lo) => { let b = null, bd = 1e9; for (const k in AP) { const d = nmTo(k, la, lo); if (d < bd) { bd = d; b = k; } } return [b, bd]; };
 // the next leg waiting to be flown on any booked trip
 function nextLegs() { return ST.trips.filter(t => !t.crew && ["booked", "flying"].includes(t.status)).map(t => { const i = t.legs.findIndex(L => !L.done); return i < 0 ? null : {t, i, L: t.legs[i]}; }).filter(Boolean); }
+// which of your aircraft is loaded in X-Plane: the livery's folder name first (e.g. "VP-BVY - Private"), then the tail number
+const DRLIV = "sim/aircraft/view/acf_livery_path", regKey = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+function xpAc() { const F = ST.fleet.filter(a => regKey(a.reg).length >= 4).sort((a, b) => regKey(b.reg).length - regKey(a.reg).length), liv = regKey(String(XP.v.liv || "").split(/[\\/]/).filter(Boolean).pop()), tail = regKey(XP.v.tail); return (liv && F.find(a => liv.includes(regKey(a.reg)))) || (tail && F.find(a => regKey(a.reg) === tail)) || null; }
+// the booked leg you're sitting at the start of: the aircraft in the sim, then the one selected in the app; then the nearest airport and the earliest departure
+function xpPick() { const v = XP.v; if (v.lat == null) return null; const K = xpAc(), rk = x => K && x.t.ac === K.id ? 0 : x.t.ac === ST.sel ? 1 : 2, near = x => Math.round(nmTo(x.L.a, v.lat, v.lon) / 2);
+  return nextLegs().filter(x => nmTo(x.L.a, v.lat, v.lon) < 5 && !(K && rk(x) === 2)).sort((a, b) => rk(a) - rk(b) || near(a) - near(b) || a.L.dep - b.L.dep)[0] || null; }
+// what the live map shows while no leg is running: the leg from here, or that aircraft's next one, marked as starting elsewhere
+function xpShown() { const c = xpPick(); if (c) return {...c, live: false}; if (XP.phase === "air") return null; const id = (xpAc() || {}).id || ST.sel, n = nextLegs().filter(x => x.t.ac === id).sort((a, b) => a.L.dep - b.L.dep)[0]; return n ? {...n, live: false, away: true} : null; }
 // flight phases: parked → taxi out (off blocks) → airborne → landed (landing rate) → parked at the destination (on blocks) → leg logged
 function xpTick() {
   const v = XP.v, now = Date.now(); if (v.lat == null || v.gs == null) return; const kt = v.gs * 1.943844, gnd = !!v.gnd, S = simS();
   if (!gnd) { XP.vsBuf.push([now, v.vs || 0]); XP.vsBuf = XP.vsBuf.filter(x => now - x[0] < 600); }   // the last moment before the wheels touch, not the flare before it
   if (XP.phase === "unknown") XP.phase = gnd ? (kt < 2 ? "parked" : "taxi") : "air";
-  if (gnd && kt > 3 && XP.phase === "parked") { XP.phase = "taxi"; const cand = nextLegs().filter(x => nmTo(x.L.a, v.lat, v.lon) < 5);
-    if (cand.length && !XP.leg) { const c = cand.sort((a, b) => a.L.dep - b.L.dep)[0]; XP.leg = {tid: c.t.id, i: c.i, off: now, fuel0: v.fuel || 0}; toast(`Off blocks: ${c.L.cs} ${c.L.a} → ${c.L.b}.`); if (c.t.status === "booked") { c.t.status = "flying"; save(); } } }
+  if (gnd && kt > 3 && XP.phase === "parked") { XP.phase = "taxi"; const c = xpPick();
+    if (c && !XP.leg) { XP.leg = {tid: c.t.id, i: c.i, off: now, fuel0: v.fuel || 0}; toast(`Off blocks: ${c.t.reg} · ${c.L.cs} ${c.L.a} → ${c.L.b}.`); if (c.t.status === "booked") { c.t.status = "flying"; save(); } } }
   if (!gnd && kt > 50 && XP.phase !== "air") { XP.phase = "air"; if (XP.leg) XP.leg.toff = now; }
   if (gnd && XP.phase === "air") { const fpm = Math.round(Math.abs(Math.min(0, ...XP.vsBuf.map(x => x[1]), v.vs || 0))); XP.phase = "landed"; XP.vsBuf = [];
     const [apt] = nearestApt(v.lat, v.lon); XP.last = {fpm, g: v.g ? +v.g.toFixed(2) : null, apt, t: now}; if (XP.leg) { XP.leg.fpm = fpm; XP.leg.landApt = apt; XP.leg.g = XP.last.g; }
@@ -380,7 +389,7 @@ function xpOnBlocks() { const X = XP.leg; XP.leg = null; if (!X) return; const t
   legFlown(t.id, X.i, act, X.fpm || 0, fuel, `Logged from X-Plane: landed at ${X.fpm} fpm${X.g ? `, ${X.g} g` : ""}`); toast(`${L.cs} logged from X-Plane: ${hm(act)} block, ${X.fpm} fpm, ${fmtN(fuel)} kg fuel.`); notify("Ember Aviation · leg logged", `${L.cs} ${L.a}–${L.b}: ${hm(act)} block, landed at ${X.fpm} fpm.`); }
 function xpLiveHTML() { const v = XP.v; if (!XP.ok) return `<span class="why">X-Plane isn't connected. ${simS().auto ? "Looking for it on port " + simS().port + "…" : "Connect it in Settings."}</span>`;
   const ph = {parked: "Parked", taxi: "Taxiing", air: "Airborne", landed: "Landed, taxiing in", unknown: "Connected"}[XP.phase] || "Connected", L = XP.leg && byTrip(XP.leg.tid) ? byTrip(XP.leg.tid).legs[XP.leg.i] : null;
-  return `<div class="row"><span class="chip ok">X-Plane live</span>${v.tail ? `<span class="chip">${esc(v.tail)}</span>` : ""}<b>${ph}</b>${L ? `<span class="why">on ${esc(L.cs)} ${L.a} → ${L.b}</span>` : ""}<span class="sp"></span><span class="why">${fmtN((v.alt || 0) * 3.28084)} ft · ${fmtN((v.gs || 0) * 1.943844)} kt GS · ${fmtN(v.vs || 0)} fpm${XP.last ? ` · last landing ${XP.last.fpm} fpm at ${XP.last.apt}` : ""}</span></div>`; }
+  return `<div class="row"><span class="chip ok">X-Plane live</span>${(xpAc() || v).reg || v.tail ? `<span class="chip">${esc((xpAc() || {}).reg || v.tail)}</span>` : ""}<b>${ph}</b>${L ? `<span class="why">on ${esc(L.cs)} ${L.a} → ${L.b}</span>` : ""}<span class="sp"></span><span class="why">${fmtN((v.alt || 0) * 3.28084)} ft · ${fmtN((v.gs || 0) * 1.943844)} kt GS · ${fmtN(v.vs || 0)} fpm${XP.last ? ` · last landing ${XP.last.fpm} fpm at ${XP.last.apt}` : ""}</span></div>`; }
 function xpPill() { const p = $("xpPill"); if (!p) return; p.className = "chip " + (XP.ok ? "ok" : simS().auto ? "red" : ""); p.textContent = XP.ok ? `X-Plane: connected${XP.v.tail ? " · " + XP.v.tail : ""}` : simS().auto ? "X-Plane: not found" : "X-Plane: off"; }
 
 // ---------- settings: a drawer that slides out over the page ----------
@@ -1337,7 +1346,7 @@ xpTick = (f => function () { const r = f.apply(this, arguments); try { const v =
   if (PAGE === "live" && now - (XP.liveT || 0) > 1000) { XP.liveT = now; liveUpdate(); } } catch (e) {} return r; })(xpTick);
 let LM = null, LML = {}, LFOLLOW = true, LFIT = false;
 const planeSVG = (c, s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}"><path d="M10.2 21 12 19.6l1.8 1.4v-1.6L12.9 18v-4.6l7.6 2.4v-1.7l-7.6-4.8V4.6a.9.9 0 0 0-1.8 0v4.7L3.5 14.1v1.7l7.6-2.4V18l-.9 1.4z" fill="${c}" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
-const liveLeg = () => { if (XP.leg) { const t = byTrip(XP.leg.tid); if (t) return {t, i: XP.leg.i, L: t.legs[XP.leg.i], live: true}; } const n = nextLeg(); return n ? {t: n.t, i: n.i, L: n.L, live: false} : null; };
+const liveLeg = () => { if (XP.leg) { const t = byTrip(XP.leg.tid); if (t) return {t, i: XP.leg.i, L: t.legs[XP.leg.i], live: true}; } if (XP.ok && XP.v.lat != null) return xpShown(); const n = nextLeg(); return n ? {t: n.t, i: n.i, L: n.L, live: false} : null; };
 function rLive() { const p = $("pane-live"); if (!p) return;
   if (!$("liveMap")) { p.innerHTML = `<div class="lmw"><div id="liveMap"></div><div class="lmside"><div class="card" id="lmFlight"></div><div class="card"><div class="row"><h2 style="font-size:16px;margin:0">Fleet</h2><span class="sp"></span><label class="lmck"><input type="checkbox" id="lmShowBk" checked> Booked flights</label></div><div id="lmFleet"></div></div></div>
       <div class="lmbar"><button class="ghost" id="lmFollow"></button><button class="ghost" id="lmFit">Whole flight</button><button class="ghost" id="lmAll">Whole fleet</button></div></div>`;
@@ -2637,3 +2646,8 @@ saveAc = (f => function (id) { const el = $("fOwn"), txt = el ? onClean(el.value
 clientOp = (f => function (A) { const C = f.apply(this, arguments); try { if (C && A && A.op === "private" && A.owner && A.owner.mine && ownCan(A)) C.name = A.owner.n; } catch (e) {} return C; })(clientOp);
 leadFromName = (f => function (C, rnd) { const p = f.apply(this, arguments); if (p || !C || C.op !== "private") return p; const w = onClean(C.name).split(" "), ti = /^(?:sir|lady|lord|dame|captain|capt\.?|prof\.?|professor|sheikh|sheikha|prince|princess|baron|baroness|count|countess|mr\.?|mrs\.?|ms\.?|dr\.?)$/i.test(w[0]) && w.length > 2 ? w.shift() : null; if (w.length < 2 || w.length > 4 || ON_CO.test(C.name) || !ST.fleet.some(a => a.owner && a.owner.mine && a.owner.n === C.name)) return p; const s = sexOf(w[0]); return Object.assign(person({t: "Mr", f: w[0], l: w.slice(1).join(" "), sex: s || "m", age: rint(32, 70, srand(C.name)), rnd}), {t: ti || (s ? (s === "f" ? "Ms" : "Mr") : "")}); })(leadFromName);
 document.addEventListener("click", e => { const g = s => e.target.closest(s); let b; if ((b = g("[data-oname]"))) { e.stopPropagation(); return ownNameForm(b.dataset.oname); } if ((b = g("[data-onsave]"))) { e.stopPropagation(); return ownNameSave(b.dataset.onsave); } }, true);
+
+// 0.25: the live map follows the aircraft you're actually in
+liveUpdate = (f => function () { const r = f.apply(this, arguments); try { const on = XP.ok && XP.v.lat != null, ll = liveLeg(), key = ll ? `${ll.t.id}:${ll.i}:${ll.live}` : "", box = $("lmFlight"); if (LM && key !== XP.shown) { const first = XP.shown === undefined; XP.shown = key; if (!first) liveStatic(); }
+  if (on && box && (!ll || ll.away)) { const K = xpAc() || ac(), [k, d] = xpNear(), at = d < 5 ? `at ${esc(cityOf(k))} (${k})` : null; box.insertAdjacentHTML("beforeend", `<p class="warn" style="margin:8px 0 0">${ll ? `This flight leaves from ${ll.L.a}${at ? `, but you're ${at}` : ""}. It starts when you taxi out from ${ll.L.a}.` : XP.phase === "air" ? "You're not on a booked flight." : `${K ? esc(K.reg) : "This aircraft"} has no flight booked${at ? ` and is ${at}` : ""}.`}</p>`); } } catch (e) { console.error(e); } return r; })(liveUpdate);
+let XNR = null; function xpNear() { const v = XP.v; if (!XNR || Math.abs(XNR[0] - v.lat) + Math.abs(XNR[1] - v.lon) > .02) XNR = [v.lat, v.lon, nearestApt(v.lat, v.lon)]; return XNR[2]; }

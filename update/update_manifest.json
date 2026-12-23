@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.23.0",
-  "displayVersion": "0.24",
+  "version": "1.24.0",
+  "displayVersion": "0.25",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3187379,
-  "sha256": "337050c587be154e71ab69ad3b3fc0b87723f1df88674244364c4fc9212ae80c",
-  "notes": "Name your aircraft's owner, or leave it blank for a random one",
+  "size": 3190998,
+  "sha256": "465d1f768d0533df37bc2b6c4454c4eafd00e3b0b6ec7760a828df2a6b1a2e76",
+  "notes": "Fixed: the live map and flight logging now follow the aircraft you're actually in",
   "released": "2026-12-23"
 }

@@ -1,5 +1,12 @@
 # Ember Aviation changelog
 
+## 0.25
+
+- **Fixed: the live map could show another aircraft's flight.** With X-Plane connected it showed the earliest flight booked by anyone in the fleet. It now shows the flight for the aircraft you're in, from the airport you're at.
+  - It recognises your aircraft from the livery loaded in X-Plane, if the registration is in the livery's folder name, then from the tail number, then from the aircraft selected in the app.
+- **Fixed: taxiing out picks the right flight** when more than one of your aircraft is booked from the same airport. Before, the earliest one was started and logged.
+- If the aircraft has no flight from where you're parked, the map says so.
+
 ## 0.24
 
 - **Name your aircraft's owner.** The add and edit aircraft forms have a new "Owner's name" box. Type any name you like, or leave it blank for a random one.
