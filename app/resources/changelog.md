@@ -1,5 +1,11 @@
 # Ember Aviation changelog
 
+## 0.24
+
+- **Name your aircraft's owner.** The add and edit aircraft forms have a new "Owner's name" box. Type any name you like, or leave it blank for a random one.
+  - **Change name** on the Owners page renames any owner at any time, including ones you signed there. Clear the box to get a new random name. Their mood, fee and history stay the same.
+  - Trips the owner has asked for or booked pick up the new name, on the passenger list too.
+
 ## 0.23
 
 - **Crews.** Hire a captain and first officer for any aircraft, charter or airline. They find work, fly it, rest, arrange repairs and head home by themselves.

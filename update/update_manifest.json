@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.22.0",
-  "displayVersion": "0.23",
+  "version": "1.23.0",
+  "displayVersion": "0.24",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3181190,
-  "sha256": "7649b15e7bffb23a1d3544a1a8508668627103c5bcacfd3d9a63b082659787aa",
-  "notes": "Crews, aircraft owners, buying trips and the Ember Group link",
+  "size": 3187379,
+  "sha256": "337050c587be154e71ab69ad3b3fc0b87723f1df88674244364c4fc9212ae80c",
+  "notes": "Name your aircraft's owner, or leave it blank for a random one",
   "released": "2026-12-23"
 }
