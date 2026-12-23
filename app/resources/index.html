@@ -74,6 +74,22 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.scroll{overflow:au
 <div id="toast" role="status"></div>
 <div id="modal"></div>
 <script src="js/neutralino.js"></script>
+<script>
+// 0.23: only one copy can hold the app's access key. A window that opens while an older copy is still running asks it to save and quit, then carries on by itself.
+(function () {
+  if (!window.NL_PORT) return; const KEY = "NL_TOKEN", bad = /^NE_(CL_IVCTOKN|RT_INVTOKN)$/;
+  if (window.NL_TOKEN || sessionStorage.getItem(KEY)) {
+    setInterval(function () { const b = document.body, c = b && b.children.length < 4 && b.querySelector(":scope > div > code"); if (c && bad.test(c.textContent)) { sessionStorage.removeItem(KEY); location.reload(); } }, 700); return; }
+  window.stop(); document.documentElement.innerHTML = '<head><title>Ember Aviation</title></head><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0B1024;color:#E8EDF8;font:16px/1.5 Inter,Segoe UI,sans-serif"><div style="max-width:460px;padding:24px;text-align:center"><h1 style="font-size:22px;margin:0 0 8px">Opening Ember Aviation</h1><p id="t" style="margin:0;color:#A9B5D0">Another copy is still running. Saving it and closing it first…</p></div></body>';
+  const t0 = Date.now(), ask = function () { try { const c = new BroadcastChannel("ember-aviation"); c.postMessage({t: "handover"}); setTimeout(function () { c.close(); }, 500); } catch (e) {} try { localStorage.setItem("emberAviationHandover", String(Date.now())); } catch (e) {} };
+  ask(); let n = 0;
+  const poll = async function () { n++; if (n === 4 || n === 10) ask();
+    try { const x = await (await fetch("/__neutralino_globals.js?" + Date.now(), {cache: "no-store"})).text(), m = /NL_TOKEN\s*=\s*['"]([^'"]+)['"]/.exec(x); if (m) { sessionStorage.setItem(KEY, m[1]); location.reload(); return; } } catch (e) {}
+    if (Date.now() - t0 > 12000) { const p = document.getElementById("t"); if (p) p.textContent = "Another copy is still running. Close its window, or end Ember Aviation in Task Manager. This window then carries on by itself."; }
+    setTimeout(poll, 900); };
+  setTimeout(poll, 900);
+})();
+</script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="data/airports.js"></script>
 <script src="data/routes.js"></script>

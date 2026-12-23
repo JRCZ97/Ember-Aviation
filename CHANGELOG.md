@@ -1,5 +1,24 @@
 # Ember Aviation changelog
 
+## 0.23
+
+- **Crews.** Hire a captain and first officer for any aircraft, charter or airline. They find work, fly it, rest, arrange repairs and head home by themselves.
+  - They keep going while the app is closed, for up to three days. A summary shows what they flew and earned when you come back.
+  - Four levels, from New to Elite. Better crews cost more, land more gently and leave on time more often, and every crew improves with hours.
+  - Choose whether they find their own work, fly what you book, or both. You can take a trip back and fly it yourself, or hand one of yours over from Trips.
+  - Their flights count for the company, but not for your hours, logbook or landings. The live map shows them in the air.
+- **Owners.** Aircraft you manage on charter now belong to someone. Owners pay you a monthly fee, expect charter hours and sometimes want to fly themselves, even when you've booked their aircraft.
+  - Their mood follows your landings, breakdowns and how you treat their trips. A delighted owner may order a second, bigger jet on your advice and pay you commission.
+  - New owners call every day or two. Aircraft you sign from them can leave if you let them down. **Aircraft you added yourself never leave**, and you can switch their owner off.
+- **Buying trips.** Go and see a used aircraft before you buy it: fly there yourself or take the airline. Walk around it, send it to a workshop or take it for a test flight to find its faults, then haggle over the price and fly it home. Faults you miss turn up later.
+- **Ember Group.** A new page shows how Aviation, Ember Group Services and Ember Pharma are doing, with their latest flights.
+  - Calling the Engineering go-team sends the job to Ember Group Services 1.35. Fly the engineers out yourself there and the aircraft can be ready sooner.
+  - Ember Pharma 0.13 can charter your aircraft for its stock flights, and the fee moves between the two companies.
+- **Deep service.** Four days in a workshop brings a worn aircraft back to 92% and clears its deferred defects.
+- **Fixed:** an aircraft that broke down in the middle of a trip couldn't be repaired until the trip was finished, and the trip couldn't be finished until it was repaired.
+- **Fixed:** most pages stopped updating between flying the last leg of a trip and completing it.
+- **Fixed:** a blank window saying "cannot connect with the framework core" when the app opened while another copy was still running.
+
 ## 0.22
 
 - **Fixed:** your progress is now also written to a save file. Until now it was only kept in the app's built-in browser storage, so clearing that could have lost it. Everything you have carries over, and the app tells you if it ever can't save.

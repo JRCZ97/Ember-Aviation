@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.21.0",
-  "displayVersion": "0.22",
+  "version": "1.22.0",
+  "displayVersion": "0.23",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3093829,
-  "sha256": "8e4a495c0ca0e2751dfebad631eb72818c799040e9be471c16583196d8e36cc4",
-  "notes": "Progress is now written to a save file too",
-  "released": "2026-12-22"
+  "size": 3181190,
+  "sha256": "7649b15e7bffb23a1d3544a1a8508668627103c5bcacfd3d9a63b082659787aa",
+  "notes": "Crews, aircraft owners, buying trips and the Ember Group link",
+  "released": "2026-12-23"
 }
