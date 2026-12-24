@@ -1,5 +1,13 @@
 # Ember Aviation changelog
 
+## 0.29
+
+- **Removing an aircraft now removes its trips.** Its bookings, requests, shuttles and crew assignment go with it, whether you remove it, sell it or its owner leaves. Trips left behind by aircraft you've already removed are cleared the first time you open this version.
+  - Flights it finished stay in your logbook and accounts, but no longer show on the Trips page or the calendar. A trip that was part-way through is closed and paid for the legs flown.
+- **Crews keep flying for up to 30 days while your PC is off,** instead of three. When you next open the app it works through the time you missed, then shows what they flew and earned.
+- The Crews page lists any aircraft without a working crew, as those stay parked while you're away.
+- Fixed: crews never took Ember Pharma's charter flights. They now consider them while the app is open.
+
 ## 0.28
 
 - **Smaller fleet pictures.** On the Fleet page, each livery picture is now a small thumbnail beside the registration, so the cards are much shorter. Click it to change the picture.

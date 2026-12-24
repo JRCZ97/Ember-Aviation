@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.27.0",
-  "displayVersion": "0.28",
+  "version": "1.28.0",
+  "displayVersion": "0.29",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3261771,
-  "sha256": "2382729cd96644fc623ad1233400628d4f99922fa5f69fb9178002ac6be81f0a",
-  "notes": "Smaller livery pictures on the Fleet page.",
+  "size": 3264916,
+  "sha256": "40e1f0787dffc14aa85735fa6e6640e16ad65f3e7d9b8629c971b695809ec0a3",
+  "notes": "Removing an aircraft clears its trips, and crews keep flying for up to 30 days while your PC is off.",
   "released": "2026-12-24"
 }
