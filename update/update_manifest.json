@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.25.0",
-  "displayVersion": "0.26",
+  "version": "1.26.0",
+  "displayVersion": "0.27",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3228859,
-  "sha256": "229a4e3255841742af3359db00fafa35a76b45a349ad3366e7f62b2049a4769c",
-  "notes": "Owners can run a company or organisation with its own industry, and fly to meetings, signings and negotiations that suit it. Company aircraft have industries too.",
+  "size": 3261506,
+  "sha256": "f5ffeca76afc7b0616d04885e5e0dc9d3d38ac4da5ddc0a9a3ad9fb996c663ba",
+  "notes": "Owners' deals play out over three flights, from first talks to signing, and each aircraft can show a picture of its livery, found in X-Plane by itself.",
   "released": "2026-12-24"
 }

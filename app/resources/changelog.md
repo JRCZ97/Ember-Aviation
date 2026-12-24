@@ -1,5 +1,17 @@
 # Ember Aviation changelog
 
+## 0.27
+
+- **Deals that play out.** Owners with a business now work on big deals over three flights: first talks, negotiations, then the signing. Each industry has its own, such as a new Grand Prix contract, a player transfer or an order for eight ships.
+  - How you fly decides how it goes. Smooth, punctual flights help; arriving more than 30 minutes late or giving them a rough ride hurts, and so does leaving them without a flight.
+  - A signed deal brings a cash thank-you, and sometimes a new regular client, a higher management fee or a second aircraft to manage. A lost one costs you their goodwill.
+  - The Owners page shows the stage of each deal, how it's looking, and past deals.
+- **Ask if they want to fly.** Call an owner from the Owners page, once a day, instead of waiting for them to ask.
+- **Livery pictures.** Each aircraft can have a picture, shown on the Fleet, Trips, Requests, Owners and Live map pages, the home screen and the aircraft picker.
+  - The app finds them by itself: it looks in X-Plane's livery folders for one with the registration in its name and uses its thumbnail.
+  - Or use any picture. Choose a file, drop one in, or paste a screenshot with Ctrl+V. Right-click an aircraft and choose Livery picture, or click the picture on the Fleet page.
+  - Pictures stay on your computer and are included in your backups.
+
 ## 0.26
 
 - **Owners can run a company or organisation.** On the add and edit aircraft forms, and under **Edit owner** on the Owners page, enter their company, their role (Owner, Founder, Chairman and more) and choose one of 21 industries, from motorsport and football to finance, fashion, shipping and film.
