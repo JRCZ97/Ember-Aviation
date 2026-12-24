@@ -1,5 +1,16 @@
 # Ember Aviation changelog
 
+## 0.26
+
+- **Owners can run a company or organisation.** On the add and edit aircraft forms, and under **Edit owner** on the Owners page, enter their company, their role (Owner, Founder, Chairman and more) and choose one of 21 industries, from motorsport and football to finance, fashion, shipping and film.
+- **Business flights to match.** Owners now fly to meetings, signings, negotiations and site visits that suit their industry, in places where it does business, with the right people on board. A motorsport owner might fly to Barcelona for contract talks with a race promoter, then on to Milan about television rights.
+  - Choose what they fly for: mostly business, business and family, or mostly family and friends. Pick "No business" for family trips only.
+  - The request shows what the trip is about, and trips with several stops have something planned at each one.
+  - Getting them to a meeting on time lifts their mood. Arriving more than 30 minutes late lowers it.
+- **Company aircraft have an industry too.** Aircraft set to corporate operation can use the same list.
+- Owners the app makes up now fly on business as well: a film producer visits sets, a wine merchant buys vineyards.
+- Fixed: some private trips went to a ski resort for a beach holiday, or the other way round.
+
 ## 0.25
 
 - **Fixed: the live map could show another aircraft's flight.** With X-Plane connected it showed the earliest flight booked by anyone in the fleet. It now shows the flight for the aircraft you're in, from the airport you're at.

@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.24.0",
-  "displayVersion": "0.25",
+  "version": "1.25.0",
+  "displayVersion": "0.26",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3190998,
-  "sha256": "465d1f768d0533df37bc2b6c4454c4eafd00e3b0b6ec7760a828df2a6b1a2e76",
-  "notes": "Fixed: the live map and flight logging now follow the aircraft you're actually in",
-  "released": "2026-12-23"
+  "size": 3228859,
+  "sha256": "229a4e3255841742af3359db00fafa35a76b45a349ad3366e7f62b2049a4769c",
+  "notes": "Owners can run a company or organisation with its own industry, and fly to meetings, signings and negotiations that suit it. Company aircraft have industries too.",
+  "released": "2026-12-24"
 }
