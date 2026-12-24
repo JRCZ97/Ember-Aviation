@@ -1,5 +1,9 @@
 # Ember Aviation changelog
 
+## 0.28
+
+- **Smaller fleet pictures.** On the Fleet page, each livery picture is now a small thumbnail beside the registration, so the cards are much shorter. Click it to change the picture.
+
 ## 0.27
 
 - **Deals that play out.** Owners with a business now work on big deals over three flights: first talks, negotiations, then the signing. Each industry has its own, such as a new Grand Prix contract, a player transfer or an order for eight ships.
