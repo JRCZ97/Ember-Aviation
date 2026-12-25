@@ -1,5 +1,14 @@
 # Ember Aviation changelog
 
+## 0.30
+
+- **New industry: Electricity and power grids.** Choose it for an owner's business, or for your own company's executive flights. That makes 22 industries.
+  - It has ten kinds of trip: power station and dam visits, undersea cable talks, transformer orders, price reviews with the regulator, a dash to a storm-hit region and more.
+  - Its own people come along, such as the Grid Operations Director and the Power Station Manager.
+  - Four big deals play out over three flights, including an undersea cable between two countries and a new nuclear power station.
+  - Owners the app makes up can now run an electricity company too.
+- Energy and renewables is still there, for wind, solar, oil and gas. Nothing changes for owners who already have an industry.
+
 ## 0.29
 
 - **Removing an aircraft now removes its trips.** Its bookings, requests, shuttles and crew assignment go with it, whether you remove it, sell it or its owner leaves. Trips left behind by aircraft you've already removed are cleared the first time you open this version.

@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.28.0",
-  "displayVersion": "0.29",
+  "version": "1.29.0",
+  "displayVersion": "0.30",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3264916,
-  "sha256": "40e1f0787dffc14aa85735fa6e6640e16ad65f3e7d9b8629c971b695809ec0a3",
-  "notes": "Removing an aircraft clears its trips, and crews keep flying for up to 30 days while your PC is off.",
-  "released": "2026-12-24"
+  "size": 3268540,
+  "sha256": "5e676383a012729a6b78a6c31f52b4896edc161fb2cd80aa48f1d3c8c5f4108c",
+  "notes": "New industry: Electricity and power grids, with its own trips, people and big deals",
+  "released": "2026-12-25"
 }
