@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.29.0",
-  "displayVersion": "0.30",
+  "version": "1.30.0",
+  "displayVersion": "0.31",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3268540,
-  "sha256": "5e676383a012729a6b78a6c31f52b4896edc161fb2cd80aa48f1d3c8c5f4108c",
-  "notes": "New industry: Electricity and power grids, with its own trips, people and big deals",
-  "released": "2026-12-25"
+  "size": 3473735,
+  "sha256": "7bf91cb87d362cb25dbfbe34d67e02537248d3ab98911950bde93ab49a904f40",
+  "notes": "A new design, fuel stops you choose, rivals you can buy, owners with stories, and a weekly newspaper",
+  "released": "2026-12-26"
 }

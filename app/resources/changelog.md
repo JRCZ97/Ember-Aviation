@@ -1,5 +1,26 @@
 # Ember Aviation changelog
 
+## 0.31
+- **A new design.**
+  - The buttons along the bottom are now a labelled bar down the left side, so every page is taller.
+  - All your apps are on one home screen, in groups, beside your next flight and a list of what needs you.
+  - Charter requests look like boarding passes: the route and times on one side, the price, profit and your answer on the other. Open "Flights, timings and notes" for the rest.
+  - Routes show times, flying time and fuel stops wherever they appear.
+  - Pages have a coloured header and clearer numbers. Your sky, theme and settings stay as they were.
+- **Choose your fuel stops.** On any leg over two and a half hours, press "Add a fuel stop", or "Change the stop" where there is one. Compare up to seven airports by time, fuel price, handling and total cost.
+  - The price is agreed with the client, so what you save is yours. Fuel prices change every week.
+  - Good handling pleases passengers. Slow handling doesn't.
+  - Some clients now ask for trips further than the aircraft can fly in one go. The app suggests a stop and you can change it.
+  - Ferry flights that are too far for one leg now get fuel stops instead of being refused.
+- **Buy a rival.** Every few weeks a rival operator gets into trouble and looks for a buyer. See Career or the Market.
+  - Take the whole company, with its aircraft, owners, clients and debts, or only the clients and owners.
+  - Have the books checked for hidden debts, offer less than they ask, and finance the aircraft if you like.
+  - If nobody buys it, investors step in and the offer closes. New operators open in the place of those you buy.
+- **Owners have stories.** Every few days an owner needs your advice: selling the aircraft, a row with a business partner, retirement, a son or daughter who wants to take over, or a rival's lower fee.
+  - Your choice changes what happens: their mood, your fee, who owns the aircraft, or whether you buy it yourself.
+  - An owner's name only changes if you choose an option that says so. Aircraft you added yourself still never leave.
+- **The Ember Post.** A newspaper about your company, out every Monday. It covers your trips, landings, deals, owners and rivals, with the week in numbers, passenger quotes and small ads. The first edition arrives a few seconds after you update.
+
 ## 0.30
 
 - **New industry: Electricity and power grids.** Choose it for an owner's business, or for your own company's executive flights. That makes 22 industries.
