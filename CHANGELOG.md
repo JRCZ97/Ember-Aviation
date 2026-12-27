@@ -1,5 +1,16 @@
 # Ember Aviation changelog
 
+## 0.32
+- **State flights.** A new app for aircraft on government service. Each country you fly for sends you missions of its own.
+  - Take a president or prime minister on a state visit, fly ministers to talks, tour several capitals or make a landing slot at a summit.
+  - **Bring citizens home.** When a storm, an earthquake or a failed airline leaves people stranded, fly out and collect them. If there are too many for one aircraft, send another.
+- **Arrive to the minute.** Each welcome has an exact time, shown on the State flights and Trips pages and the live map, which also tells you if you're running early or late. Afterwards you see how the red carpet, guard of honour or motorcade went, and it counts towards the rating.
+  - With X-Plane connected, the app works out how close you were. If you log the flight by hand, it asks you.
+- **Backup aircraft.** Hold a second aircraft ready and you're paid for it. If yours breaks down, even part-way through, the backup takes over.
+- **Clearances.** The countries on your route have to approve the flight. Now and then one has a question, and how you answer decides how long it takes. Leaving without approval means a fine.
+- **Confidence and relations.** Good missions raise a government's confidence in you, which brings higher fees. Three good visits to the same country lead to an agreement, and The Ember Post covers it.
+- To start, open State flights and choose an aircraft to put on government service. Aircraft already set to Government / state are included by themselves.
+- The X-Plane icon on the home screen has moved to the You group.
 ## 0.31
 - **A new design.**
   - The buttons along the bottom are now a labelled bar down the left side, so every page is taller.
