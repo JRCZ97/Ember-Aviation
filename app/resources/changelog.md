@@ -1,5 +1,22 @@
 # Ember Aviation changelog
 
+## 0.33
+- **Air force.** A new app for military transport. Rotate troops, carry supplies, bring patients home and join exercises under a military callsign such as HUF606.
+  - **Alert duty.** Put an aircraft on 30- or 60-minute alert and you're paid by the hour. If the alarm goes while the app is open, a clock starts and you have to be airborne before it runs out. X-Plane stops the clock when you lift off.
+  - Practise a scramble whenever you like. Good flights raise the unit's readiness, which brings higher fees.
+  - To start, open Air force and choose an aircraft. Any already flying for an air force, navy, army or squadron are included by themselves.
+- **New aircraft, through the factory.** Choose the type, paint, cabin and build slot, then follow it down the production line. The factory asks you a question now and then.
+  - When it's ready, walk round it, fly the acceptance flight and settle the list of problems. Then sign for it and fly it home to a water salute or a party.
+  - The Market still sells new aircraft that arrive straight away.
+- **Cabin service.** A new app with three parts.
+  - **Catering.** Choose the food, drinks and extras for each trip. You learn what each client and owner likes, and it's kept in your notes for next time. Watch for special diets. If you don't choose, the standard tray is loaded as before.
+  - **Lost and found.** Passengers leave things behind. Work out whose it is, then post it, send a courier or fly it back yourself.
+  - **Secret visitors.** Now and then a client is an inspector, a journalist or a judge, and you only find out when the report comes in. A good one raises your prices for a week.
+- **Parking in event weeks.** Busy airports now run out of stands. Book one for each trip, reserve one in advance on the Events page, or drop your passengers off and wait at another airport. The Events page also finds trips to an event for the aircraft you've selected.
+  - The 2027 Champions League final in Madrid has been added.
+- **Aircraft histories.** Every aircraft has its own story: deliveries, owners, old registrations, notable passengers, milestones and hard landings. Add your own entries or let the app invent a past. Aircraft you've sold stay in the list. For aircraft you own, the history changes the value a little.
+- **Fixed:** pages such as State flights, Owners and the Market jumped back to the top when you pressed something. They now stay where you were.
+
 ## 0.32
 - **State flights.** A new app for aircraft on government service. Each country you fly for sends you missions of its own.
   - Take a president or prime minister on a state visit, fly ministers to talks, tour several capitals or make a landing slot at a summit.

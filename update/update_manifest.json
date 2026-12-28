@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.31.0",
-  "displayVersion": "0.32",
+  "version": "1.32.0",
+  "displayVersion": "0.33",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3529871,
-  "sha256": "10f6c4b87ab6a7c836b41d5346d49087ef91f9b0c2065c5aa04302c0742bd42e",
-  "notes": "State flights: visits, talks, summits and bringing citizens home, with arrivals to the minute and a backup aircraft",
-  "released": "2026-12-27"
+  "size": 3653106,
+  "sha256": "50822b5ea120d37942c1ecf85f04ce148ccdc2c01bca7728a59fde7d79560bdb",
+  "notes": "Air force, factory-built aircraft, cabin service, event parking and aircraft histories",
+  "released": "2026-12-28"
 }
