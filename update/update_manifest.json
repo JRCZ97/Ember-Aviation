@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.32.0",
-  "displayVersion": "0.33",
+  "version": "1.33.0",
+  "displayVersion": "0.34",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3653106,
-  "sha256": "50822b5ea120d37942c1ecf85f04ce148ccdc2c01bca7728a59fde7d79560bdb",
-  "notes": "Air force, factory-built aircraft, cabin service, event parking and aircraft histories",
+  "size": 3711480,
+  "sha256": "3166f725306c95a394ff77714cdc8bf527a3309ac43aacf201ca4941dccb948d",
+  "notes": "Unusual cargo with flight limits, and barn finds to restore",
   "released": "2026-12-28"
 }

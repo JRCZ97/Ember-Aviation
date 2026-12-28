@@ -1,5 +1,18 @@
 # Ember Aviation changelog
 
+## 0.34
+- **Unusual cargo.** A new app with 12 kinds of cargo, including a racehorse, penguins, a museum painting, a dinosaur skull and a seven-tier wedding cake.
+  - **Get the cabin ready.** Read what the owner says, then choose the temperature, how it's held and the care it needs.
+  - **Fly inside the limits.** Each cargo has its own limits for bank, climb, descent and landing. X-Plane checks them as you fly, and the live map and cargo page show how close you are. Go over for more than three seconds and it counts.
+  - It's scored out of 100 when it arrives. Perfect condition earns a bonus, and damage brings a claim.
+  - Most cargo fits any private aircraft. The racehorse and the vintage car need a big cargo door, such as a PC-12, a PC-24 or an airliner-sized jet.
+- **Barn finds.** Every few days somebody finds an old jet that hasn't flown for years.
+  - Send an engineer to see what it needs, make a low offer or pay the asking price. Then restore the airframe, engines, flight deck, landing gear, cabin and paint. Work carries on while the app is closed.
+  - Things turn up as you work: mice, corrosion, or logbooks that show who once flew in it.
+  - When it's safe, make its first flight in years, then add it to your fleet with a new registration and paint, or sell the project.
+  - Its past, and what you found inside it, goes into its history.
+- Aircraft histories has moved to the You group on the home screen.
+
 ## 0.33
 - **Air force.** A new app for military transport. Rotate troops, carry supplies, bring patients home and join exercises under a military callsign such as HUF606.
   - **Alert duty.** Put an aircraft on 30- or 60-minute alert and you're paid by the hour. If the alarm goes while the app is open, a clock starts and you have to be airborne before it runs out. X-Plane stops the clock when you lift off.
