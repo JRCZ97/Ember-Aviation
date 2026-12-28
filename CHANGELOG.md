@@ -1,5 +1,9 @@
 # Ember Aviation changelog
 
+## 0.35
+- **State flights and Air force are in the side bar.** They replace Owners, Clients and News, which are still on the home screen.
+- **Two new Ember apps on the Ember Group page.** Ember Engineering and Ember Cargo now have their own apps, and their money and flights show there. Go-team repair jobs go to the Ember Engineering app.
+
 ## 0.34
 - **Unusual cargo.** A new app with 12 kinds of cargo, including a racehorse, penguins, a museum painting, a dinosaur skull and a seven-tier wedding cake.
   - **Get the cabin ready.** Read what the owner says, then choose the temperature, how it's held and the care it needs.
