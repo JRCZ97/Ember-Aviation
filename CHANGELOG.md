@@ -1,5 +1,11 @@
 # Ember Aviation changelog
 
+## 0.36
+- **Same layout as Ember Group Services.** A dark side bar with every main page, a top bar with search, and a coloured header on every page.
+- **New home page.** Your next flight with its route, quick actions, a card each for Charter, Airline, State flights and Air force, your fleet, recent trips and alerts. Every other page is listed at the bottom.
+- **Search with Ctrl K** for aircraft, trips and pages.
+- State flights and Air force keep their own colours. The sky backgrounds have gone.
+
 ## 0.35
 - **State flights and Air force are in the side bar.** They replace Owners, Clients and News, which are still on the home screen.
 - **Two new Ember apps on the Ember Group page.** Ember Engineering and Ember Cargo now have their own apps, and their money and flights show there. Go-team repair jobs go to the Ember Engineering app.

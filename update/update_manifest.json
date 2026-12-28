@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.34.0",
-  "displayVersion": "0.35",
+  "version": "1.35.0",
+  "displayVersion": "0.36",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3712310,
-  "sha256": "f8f62bf961d1a98e9c10eeae724c60b753dbfe409f489fc96dcbcf1868e890e6",
-  "notes": "State flights and Air force are in the side bar, and the new Engineering and Cargo apps show on the Ember Group page.",
+  "size": 3770260,
+  "sha256": "da0dcae71aac5816c51bac6d62be9dc6e939cba9edad559b869623f84b2cbae2",
+  "notes": "Same layout as Ember Group Services: side bar, search, page headers and a new home page.",
   "released": "2026-12-28"
 }
