@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.35.0",
-  "displayVersion": "0.36",
+  "version": "1.36.0",
+  "displayVersion": "0.37",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3770260,
-  "sha256": "da0dcae71aac5816c51bac6d62be9dc6e939cba9edad559b869623f84b2cbae2",
-  "notes": "Same layout as Ember Group Services: side bar, search, page headers and a new home page.",
+  "size": 3771481,
+  "sha256": "d3a3b3c93619909016e90e2cc4c9e158a66b9eb18eb9535890b2e96440a0bdf0",
+  "notes": "Fixed the aircraft list highlighting the wrong aircraft.",
   "released": "2026-12-28"
 }

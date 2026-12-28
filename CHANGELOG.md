@@ -1,5 +1,8 @@
 # Ember Aviation changelog
 
+## 0.37
+- **Fixed:** the aircraft list always highlighted the first aircraft, whichever one you had selected. It now opens on your selected aircraft and highlights only that one.
+
 ## 0.36
 - **Same layout as Ember Group Services.** A dark side bar with every main page, a top bar with search, and a coloured header on every page.
 - **New home page.** Your next flight with its route, quick actions, a card each for Charter, Airline, State flights and Air force, your fleet, recent trips and alerts. Every other page is listed at the bottom.
