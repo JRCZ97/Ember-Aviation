@@ -1,5 +1,9 @@
 # Ember Aviation changelog
 
+## 0.41
+
+- **Yearbook.** The whole year in one printable book: routes on a map, the best crews, the best and worst days, fleet changes and each month's news. Add your own words for the first page, then print it or save it as a PDF. Totals are kept from now on, even after old flights are cleared from the log.
+
 ## 0.40
 
 - **Crews can fly sales desk demonstrations.** Press Arrange a demonstration and choose yourself or one of your crews. They travel to the client by airline, fly the demonstration, and go back to their own work afterwards. Better crews land more softly, which makes the client keener. You can also hand over a demonstration that's already booked, or take it back before it leaves.

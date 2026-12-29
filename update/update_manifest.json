@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.39.0",
-  "displayVersion": "0.40",
+  "version": "1.40.0",
+  "displayVersion": "0.41",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3876348,
-  "sha256": "162d7b1070bb9b37bccc490b3d077964e925d5a1df3c478efc2eb303b1d8ac6e",
-  "notes": "Crews can fly sales desk demonstrations",
+  "size": 3930536,
+  "sha256": "e8fa5b3f537d760f9561cd4f5c850135ff76ce8698e88b5585f068862bd16b17",
+  "notes": "The yearbook",
   "released": "2026-12-29"
 }
