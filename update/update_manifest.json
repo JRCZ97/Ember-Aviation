@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.41.0",
-  "displayVersion": "0.42",
+  "version": "1.42.0",
+  "displayVersion": "0.43",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3933935,
-  "sha256": "3dc264922f61f4932cfe62350ce3bc566fdbe03f8ff912e4b2d82abc3052dd81",
-  "notes": "New industry: waste management and recycling",
+  "size": 3992152,
+  "sha256": "b54c1374301e71eaa8d6929e1e760ff7a1935a448e05d15d017ef55bcfd98685",
+  "notes": "Over 520 new business trips and 98 new long deals across every industry",
   "released": "2026-12-29"
 }

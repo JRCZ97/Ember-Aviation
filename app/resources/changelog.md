@@ -1,5 +1,13 @@
 # Ember Aviation changelog
 
+## 0.43
+
+- **Over 520 new business trips.** Every industry has at least 22 more reasons to fly, each with its own briefing and places that suit it: a satellite launch, a truffle market, an air show, a derby day, a stolen painting recovery and many more. There are now nearly 700 in total.
+- **98 new long deals**, four or five more for every industry.
+- **Less repetition.** The same trip doesn't come round again until most of the others have had a turn, and an owner won't start a deal they've already won or lost.
+- **Better matched places.** A trip that needs a certain place is only chosen when the aircraft can reach one from where it is.
+- Owners start long deals a little less often, so you see more of the other trips.
+
 ## 0.42
 
 - **New industry: waste management and recycling.** Choose it for an owner or a company aircraft. They fly to recycling plants, landfill inspections, city contract talks, clean-up briefings and more, with their own team on board. Owners can also work on long deals, such as a twenty-five-year city contract.

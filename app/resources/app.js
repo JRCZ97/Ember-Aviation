@@ -2810,7 +2810,7 @@ const DST = ["First talks", "Negotiations", "Signing"], DWHY = [d => `first talk
 const odChance = d => clampN(.55 + d.sc * .11, .06, .92), odMood = d => { const p = odChance(d); return p >= .8 ? ["Looking good", "ok"] : p >= .5 ? ["In the balance", "gold"] : ["Shaky", "red"]; };
 let DEALOWN = null;
 function odNew(i) { const [n, w, at] = pick(DEALS[i] || DEALS.other); return {id: Date.now() + R(1e6), n, w, at: at || null, i, k: null, st: 0, sc: 0, t0: Date.now(), log: []}; }
-clientOp = (f => function (A) { const C = f.apply(this, arguments); try { const o = DEALOWN; if (!o || !C || !C.biz) return C; const i = C.biz.i, d = o.deal && o.deal.i === i ? o.deal : o.deal ? null : Math.random() < .7 ? odNew(i) : null; if (!d) return C;
+clientOp = (f => function (A) { const C = f.apply(this, arguments); try { const o = DEALOWN; if (!o || !C || !C.biz) return C; const i = C.biz.i, d = o.deal && o.deal.i === i ? o.deal : o.deal ? null : Math.random() < .4 ? odNew(i) : null; if (!d) return C;
     C.purpose = DWHY[d.st](d); C.biz.note = DNOTE[d.st](d); C.biz.at = d.k ? [d.k] : d.at; C.biz.deal = d.id; C.biz.dn = o.deal ? undefined : d; } catch (e) { console.error(e); } return C; })(clientOp);
 ownAsk = (f => function (A) { const o = ownr(A); DEALOWN = o; let q; try { q = f.apply(this, arguments); } finally { DEALOWN = null; } try { const B = q && q.t.client.biz; if (B && B.deal) { const nd = B.dn; delete B.dn; if (q.t.client.event) delete B.deal; else { if (nd && !o.deal) o.deal = nd; const d = o.deal; d.q = q.id; d.k = (q.t.legs.find(x => !x.pos) || q.t.legs[0]).b; } save(); } } catch (e) { console.error(e); } return q; })(ownAsk);
 // an owner with an unfinished deal always flies for that deal first; a changed industry ends it
