@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.40.0",
-  "displayVersion": "0.41",
+  "version": "1.41.0",
+  "displayVersion": "0.42",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3930536,
-  "sha256": "e8fa5b3f537d760f9561cd4f5c850135ff76ce8698e88b5585f068862bd16b17",
-  "notes": "The yearbook",
+  "size": 3933935,
+  "sha256": "3dc264922f61f4932cfe62350ce3bc566fdbe03f8ff912e4b2d82abc3052dd81",
+  "notes": "New industry: waste management and recycling",
   "released": "2026-12-29"
 }

@@ -1,5 +1,10 @@
 # Ember Aviation changelog
 
+## 0.42
+
+- **New industry: waste management and recycling.** Choose it for an owner or a company aircraft. They fly to recycling plants, landfill inspections, city contract talks, clean-up briefings and more, with their own team on board. Owners can also work on long deals, such as a twenty-five-year city contract.
+- New owners the app creates can now run a recycling company too. Your existing owners don't change.
+
 ## 0.41
 
 - **Yearbook.** The whole year in one printable book: routes on a map, the best crews, the best and worst days, fleet changes and each month's news. Add your own words for the first page, then print it or save it as a PDF. Totals are kept from now on, even after old flights are cleared from the log.
