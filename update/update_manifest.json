@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.38.0",
-  "displayVersion": "0.39",
+  "version": "1.39.0",
+  "displayVersion": "0.40",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3871365,
-  "sha256": "769e158fdaa26a8c3d9c0ae92f547726f0689e65c4416e3031062a7a1cc22562",
-  "notes": "Your own terminals, an aircraft sales desk and Summit week",
+  "size": 3876348,
+  "sha256": "162d7b1070bb9b37bccc490b3d077964e925d5a1df3c478efc2eb303b1d8ac6e",
+  "notes": "Crews can fly sales desk demonstrations",
   "released": "2026-12-29"
 }

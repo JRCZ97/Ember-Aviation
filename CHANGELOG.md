@@ -1,5 +1,9 @@
 # Ember Aviation changelog
 
+## 0.40
+
+- **Crews can fly sales desk demonstrations.** Press Arrange a demonstration and choose yourself or one of your crews. They travel to the client by airline, fly the demonstration, and go back to their own work afterwards. Better crews land more softly, which makes the client keener. You can also hand over a demonstration that's already booked, or take it back before it leaves.
+
 ## 0.39
 
 - **Your own terminals.** Build a private terminal at up to six airports. Visiting aircraft pay to park, refuel and use the lounge, even while the app is closed. Add stands, a hangar, fuel, cleaning and drivers, set your prices, and answer the manager's questions. Your own aircraft land there free and always have a stand in event weeks.
