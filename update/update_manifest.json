@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.36.0",
-  "displayVersion": "0.37",
+  "version": "1.37.0",
+  "displayVersion": "0.38",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3771481,
-  "sha256": "d3a3b3c93619909016e90e2cc4c9e158a66b9eb18eb9535890b2e96440a0bdf0",
-  "notes": "Fixed the aircraft list highlighting the wrong aircraft.",
-  "released": "2026-12-28"
+  "size": 3793661,
+  "sha256": "c9401e38426fe41b05e41628ea03014582c73423345d244490ec70dbb144a1a3",
+  "notes": "The group control room",
+  "released": "2026-12-29"
 }

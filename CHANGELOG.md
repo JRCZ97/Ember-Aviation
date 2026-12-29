@@ -1,5 +1,9 @@
 # Ember Aviation changelog
 
+## 0.38
+
+- **Group control room.** One screen with every Ember aircraft in the air across all five apps, on a live map, with each company's money and everything that needs attention. Press Full screen to use it as a wall display. Each app joins in once it has been opened on this PC after updating.
+
 ## 0.37
 - **Fixed:** the aircraft list always highlighted the first aircraft, whichever one you had selected. It now opens on your selected aircraft and highlights only that one.
 
