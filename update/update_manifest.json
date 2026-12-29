@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.37.0",
-  "displayVersion": "0.38",
+  "version": "1.38.0",
+  "displayVersion": "0.39",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3793661,
-  "sha256": "c9401e38426fe41b05e41628ea03014582c73423345d244490ec70dbb144a1a3",
-  "notes": "The group control room",
+  "size": 3871365,
+  "sha256": "769e158fdaa26a8c3d9c0ae92f547726f0689e65c4416e3031062a7a1cc22562",
+  "notes": "Your own terminals, an aircraft sales desk and Summit week",
   "released": "2026-12-29"
 }

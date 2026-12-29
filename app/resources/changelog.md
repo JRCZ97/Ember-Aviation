@@ -1,5 +1,11 @@
 # Ember Aviation changelog
 
+## 0.39
+
+- **Your own terminals.** Build a private terminal at up to six airports. Visiting aircraft pay to park, refuel and use the lounge, even while the app is closed. Add stands, a hangar, fuel, cleaning and drivers, set your prices, and answer the manager's questions. Your own aircraft land there free and always have a stand in event weeks.
+- **Aircraft sales desk.** Clients ask you to find them an aircraft. Search the market, have it inspected, fly the demonstration and argue the price down for a commission. A happy client may ask Ember to manage the aircraft.
+- **Summit week.** Eleven leaders fly to one airport in one morning. Give each one a stand, clear them to land in the right order, keep the motorcades moving and deal with whatever goes wrong. You can fly one of them in yourself.
+
 ## 0.38
 
 - **Group control room.** One screen with every Ember aircraft in the air across all five apps, on a live map, with each company's money and everything that needs attention. Press Full screen to use it as a wall display. Each app joins in once it has been opened on this PC after updating.
