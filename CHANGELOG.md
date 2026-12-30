@@ -1,5 +1,9 @@
 # Ember Aviation changelog
 
+## 0.50
+
+- **Collapse your trips.** Press the arrow on a trip to fold it down to its route and next departure, or press Collapse all. Recent trips and the ones your crews fly fold away too. They stay as you left them when you reopen the app.
+
 ## 0.49
 
 - **Seasons.** Ten of them, from skiing in the Alps to the cherry blossom, safaris and summer in the Med. While one's open, more people want to go there and they pay more, with the most in its busiest weeks.

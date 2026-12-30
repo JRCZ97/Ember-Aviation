@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.48.0",
-  "displayVersion": "0.49",
+  "version": "1.49.0",
+  "displayVersion": "0.50",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 4710851,
-  "sha256": "44929bef795ed601c13328e0e82106f3525085fb09ea5781c82ae3f554dbee73",
-  "notes": "Seasons, a map of where you've been, pets on board, headquarters, the bank and green targets",
+  "size": 4714865,
+  "sha256": "981b4401fe8ffc2c801a6fe5ef2cbeb19c5900aa008d74369030673e1d49f8ba",
+  "notes": "Collapse the details on the Trips page",
   "released": "2026-12-30"
 }
