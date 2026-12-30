@@ -1,5 +1,22 @@
 # Ember Aviation changelog
 
+## 0.49
+
+- **Seasons.** Ten of them, from skiing in the Alps to the cherry blossom, safaris and summer in the Med. While one's open, more people want to go there and they pay more, with the most in its busiest weeks.
+  - **Five goals each season.** Finish them to bring in new clients. The calendar shows the whole year.
+  - **Season base.** Keep an aircraft in one of the airports by the week. While it's there and free, local requests come to you and pay 10% more.
+- **A map of where you've been.** On the Passport page, with every country you've landed in filled in. Press any country to find a trip there.
+  - **Goals.** Choose from 26, such as the Nordics, the Silk Road or every continent, or make your own by pressing countries on the map. Set a date if you like. "Take me somewhere new" finds a trip towards them.
+- **Pets.** Some clients bring one: dogs, cats, rabbits, parrots, tortoises and the odd falcon.
+  - **Get them ready.** Choose where they travel, what they eat and who sits with them. The owner tells you two things, and you work out the rest.
+  - **Check the papers.** Sometimes one's wrong. Spot it before you go, or the pet is held at the border.
+  - **They remember you.** Clients bring the same animal back, and its file keeps what you've learned.
+- **Headquarters.** Start with a desk in the hangar and build up to a tower. Fit out rooms from 14 kinds, and see inside the building. Each one helps, such as a kitchen that cuts catering costs or a map room that finds trips to new countries. Things happen in the office, and your answers change crew morale.
+- **The bank.** You now have a credit score, and it sets the rate for new loans and aircraft finance.
+  - **The bank manager.** Ask for a loan in person. The questions include your own figures, so look at them first. There are reviews, letters, lunches and awkward meetings if the account goes too low.
+  - **Also:** overdraft, savings, and cheaper rates on aircraft loans you already have. Loans you signed before keep their old rate unless you change them.
+- **Green targets.** See the carbon from your flying, and promise a cut for the year. Use sustainable fuel or pay for projects, though the cheap ones aren't always real. The Ember Post prints the result on New Year's Day. Some clients ask for greener fuel and pay for it.
+
 ## 0.48
 
 - **Owners keep their aircraft.** Owners of the aircraft in your fleet no longer ask to sell them. If one was already thinking about it, that's been dropped and they stay the owner.

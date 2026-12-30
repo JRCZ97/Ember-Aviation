@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.47.0",
-  "displayVersion": "0.48",
+  "version": "1.48.0",
+  "displayVersion": "0.49",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 4366420,
-  "sha256": "f3a74e4db73a73b88cafa044e78607d4ed25af4f7318fe7b2c893bb14c3571bb",
-  "notes": "Owners keep their aircraft",
+  "size": 4710851,
+  "sha256": "44929bef795ed601c13328e0e82106f3525085fb09ea5781c82ae3f554dbee73",
+  "notes": "Seasons, a map of where you've been, pets on board, headquarters, the bank and green targets",
   "released": "2026-12-30"
 }
