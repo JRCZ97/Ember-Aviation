@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.49.0",
-  "displayVersion": "0.50",
+  "version": "1.50.0",
+  "displayVersion": "0.51",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 4714865,
-  "sha256": "981b4401fe8ffc2c801a6fe5ef2cbeb19c5900aa008d74369030673e1d49f8ba",
-  "notes": "Collapse the details on the Trips page",
+  "size": 4764973,
+  "sha256": "9854cdf61697a4a7004ac02cc14f08d55d0d456978de1760a554a6fda1a9bebf",
+  "notes": "0.51: tidier menu, Starlink Wi-Fi on the G650s, and Fly now for trip requests",
   "released": "2026-12-30"
 }

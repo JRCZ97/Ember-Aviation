@@ -1,5 +1,14 @@
 # Ember Aviation changelog
 
+## 0.51
+
+- **A tidier menu.** Home, Requests, Trips, Live map and Fleet stay in view. Everything else folds into five groups: Special flights, Aircraft, Business, Your career and Ember Group. Press one to open it. A number on a closed group shows something's waiting inside.
+- **Starlink Wi-Fi on every G650.** Open Aircraft, then Starlink Wi-Fi. All G650s now have the antenna fitted.
+  - **A moving diagram.** See the aircraft linked to the satellite overhead, the data going up and down, and the way back to the ground. It changes satellite as you fly, and follows X-Plane when it's connected.
+  - **Which satellite.** Its name, distance, height, speed and position in the sky, how long you've been connected and which one is next. With internet, these are the real Starlink satellites, from CelesTrak.
+  - **Data used.** For this flight, this month and each past flight, split into films, calls, work and more. You can also see what each passenger is doing.
+- **Fly now.** Don't want to wait for the date on a request? Press Fly now to leave in about 10 minutes, with every leg back to back. It works on trips you've already booked too. The price stays the same. State, air force, auction and awards trips keep their set times.
+
 ## 0.50
 
 - **Collapse your trips.** Press the arrow on a trip to fold it down to its route and next departure, or press Collapse all. Recent trips and the ones your crews fly fold away too. They stay as you left them when you reopen the app.
