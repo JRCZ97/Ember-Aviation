@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.43.0",
-  "displayVersion": "0.44",
+  "version": "1.44.0",
+  "displayVersion": "0.45",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 4032949,
-  "sha256": "fd0360c1d8f020d354313c29d6c52c30aa36fb0c27ef9b4522811f2ee2ea0825",
-  "notes": "Investments: fly investors out to meet companies looking for money",
+  "size": 4158363,
+  "sha256": "635765e7a21a1f46e2b7dec8bd06f8c75caeafcd8eccbad9c8f31500725c0356",
+  "notes": "Investments: 357,696 companies in 621 industries",
   "released": "2026-12-30"
 }
