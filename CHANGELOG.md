@@ -1,5 +1,9 @@
 # Ember Aviation changelog
 
+## 0.48
+
+- **Owners keep their aircraft.** Owners of the aircraft in your fleet no longer ask to sell them. If one was already thinking about it, that's been dropped and they stay the owner.
+
 ## 0.47
 
 - **Going public.** Companies sell their shares to everyone for the first time, and need an aircraft for the week. A new tab on the Investments page.

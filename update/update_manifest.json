@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.46.0",
-  "displayVersion": "0.47",
+  "version": "1.47.0",
+  "displayVersion": "0.48",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 4369837,
-  "sha256": "5fca8adb8d9c6f39b60e0d0063943bf35515b4b35ede39e780dc72d3228e8bb8",
-  "notes": "Going public and Property",
+  "size": 4366420,
+  "sha256": "f3a74e4db73a73b88cafa044e78607d4ed25af4f7318fe7b2c893bb14c3571bb",
+  "notes": "Owners keep their aircraft",
   "released": "2026-12-30"
 }
