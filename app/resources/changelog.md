@@ -1,5 +1,10 @@
 # Ember Aviation changelog
 
+## 0.52
+
+- **Starlink diagram.** It no longer freezes when you go to another page and come back.
+- **A proper G650.** The aircraft in the diagram is redrawn from a real one: the long nose, eight oval windows, T-tail, winglets and rear engines, with its registration on the engine. It stands on its wheels when it's parked.
+
 ## 0.51
 
 - **A tidier menu.** Home, Requests, Trips, Live map and Fleet stay in view. Everything else folds into five groups: Special flights, Aircraft, Business, Your career and Ember Group. Press one to open it. A number on a closed group shows something's waiting inside.
