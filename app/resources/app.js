@@ -1735,7 +1735,7 @@ function rivalTick() { if (!LOADED) return; const now = Date.now(), L = rivals()
   if (ch) { save(); if (["req", "home"].includes(PAGE) && !document.querySelector(".ov")) render(); } }
 setInterval(rivalTick, 60000);
 // Charter Operator of the Year, judged on the new year: rating, punctuality, safety and growth
-function awardCheck() { if (!LOADED) return; const y = new Date().getFullYear(); if (!ST.awardY) { ST.awardY = y; save(); return; } if (ST.awardY >= y) return; const yr = ST.awardY; ST.awardY = y;
+function awardCheck() { if (!LOADED || typeof awTick === "function") return; const y = new Date().getFullYear(); if (!ST.awardY) { ST.awardY = y; save(); return; } if (ST.awardY >= y) return; const yr = ST.awardY; ST.awardY = y;
   const done = ST.trips.filter(t => t.status === "done" && !t.ferry && t.doneAt && new Date(t.doneAt).getFullYear() === yr); if (done.length < 10) { save(); return; }
   const rs = repStats(), me = done.reduce((a, t) => a + (t.rating || 4), 0) / done.length * 18 + rs.ot * 12 - rs.inc * 3, field = (ST.rivals ? ST.rivals.L : RIVALS0).map(r => r.r * 18 + r.ot * 12 - Math.random() * 2);
   const place = 1 + field.filter(s => s > me).length; (ST.awards = ST.awards || []).push({y: yr, place}); save();

@@ -1,5 +1,15 @@
 # Ember Aviation changelog
 
+## 0.46
+
+- **Big disruption days.** Every couple of weeks, snow, ash, fog, a strike or a power cut shuts part of the map. Stranded people ask you for help. You choose who to fly, which open airport to use and what to charge. The nearest airport has the longest queue. Your own booked flights can wait until things reopen.
+- **Auctions.** Fly bidders to sales of paintings, racehorses, wine, jewels, bankrupt airlines' aircraft and more. Go into the saleroom and bid for them, lot by lot, inside their limit. You can bid for Ember too: things join Ember's collection, and aircraft join your fleet. Some lots break if you land hard on the way home.
+- **Companies you part-own.** Companies you've put money into now ask for your help. They have problems to solve, trips to charter and openings to attend, and your answers change what your share is worth. When a stake pays out, take the money or stay in as an owner and get a share of the profits.
+- **The Ember Foundation.** A fund for flights that help people: patients, relief supplies, wildlife and families. Give to it directly, or give a share of every trip's profit. Goodwill raises your reputation and brings in clients.
+- **The Golden Wing Awards.** Twice a year, eight awards are judged on your real flying, against other operators. Fly your crew to the ceremony, open the envelopes and make a speech. This replaces the New Year award message.
+- **The Marlowe Guide.** Its inspectors fly with you in secret, and you find out when the review is printed. Good reviews earn up to three wings, and each wing raises your charter prices.
+- New pages: Disruption, Auctions, Foundation and Awards. Companies you part-own are under Your stakes on the Investments page.
+
 ## 0.45
 
 - **357,696 companies looking for investment.** They come from 621 industries, from cheese and church organs to rockets and lithium mines. No two have the same name or the same story.
