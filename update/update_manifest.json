@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.42.0",
-  "displayVersion": "0.43",
+  "version": "1.43.0",
+  "displayVersion": "0.44",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 3992152,
-  "sha256": "b54c1374301e71eaa8d6929e1e760ff7a1935a448e05d15d017ef55bcfd98685",
-  "notes": "Over 520 new business trips and 98 new long deals across every industry",
-  "released": "2026-12-29"
+  "size": 4032949,
+  "sha256": "fd0360c1d8f020d354313c29d6c52c30aa36fb0c27ef9b4522811f2ee2ea0825",
+  "notes": "Investments: fly investors out to meet companies looking for money",
+  "released": "2026-12-30"
 }

@@ -1,5 +1,13 @@
 # Ember Aviation changelog
 
+## 0.44
+
+- **New Investments page.** Companies looking for money get in touch, and you fly the investors out to meet them. There are 48 kinds of company, from electric ferries to a football academy, each with its own story, amount and home airport.
+- **Choose how they visit.** There only (one leg), there and back (two legs), or a full visit of three to five legs that can take in the factory, a customer, the bank, the lawyers or another investor, then home. You also choose the aircraft.
+- **Every meeting tells you something.** The investors find good and bad signs along the way. They may say no, ask for another meeting, or want you to fly them back to sign. Arriving late counts against you. When they sign, you earn an introduction fee.
+- **Put in Ember's own money.** After the first meeting you can buy a small stake. It pays out in one to two weeks and can grow, shrink or disappear. You can sell early.
+- Owners and company aircraft in the finance industry can be the investors, in their own jets.
+
 ## 0.43
 
 - **Over 520 new business trips.** Every industry has at least 22 more reasons to fly, each with its own briefing and places that suit it: a satellite launch, a truffle market, an air show, a derby day, a stolen painting recovery and many more. There are now nearly 700 in total.
