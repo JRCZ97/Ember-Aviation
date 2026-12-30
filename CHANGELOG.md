@@ -1,5 +1,18 @@
 # Ember Aviation changelog
 
+## 0.47
+
+- **Going public.** Companies sell their shares to everyone for the first time, and need an aircraft for the week. A new tab on the Investments page.
+  - **Meet the investors.** Choose 6 to 10 cities from 42, or press Suggest a route. Each city has its own kind of investor: some want caution, some want detail and some want big ideas.
+  - **Answer their questions.** One question after each meeting. Good answers, on-time flights and gentle landings fill the order book.
+  - **Set the price.** Go low, go high or stay in the middle. Too high for the orders you have, and the shares fall or don't sell at all.
+  - **Ring the bell.** Fly the founders to the exchange for nine o'clock, or watch from the office, and see the price move through the first day.
+  - **Take your own companies public.** Any company you part-own can do it once it's doing well. Afterwards, sell your shares, sell half or keep them.
+- **Property.** Another new tab on the Investments page, with 952,728 places of 81 kinds, from lighthouses and castles to hotels, vineyards and nuclear bunkers.
+  - **Show buyers round.** They tell you what they want and what they can spend. Pick two or three places, fly them there, then help them agree a price for a commission.
+  - **Buy your own.** Fly out and look, or send a surveyor, because some places aren't worth the asking price. Then haggle, and pay in full or with a mortgage.
+  - **Let it, improve it, sell it.** Choose the tenant, bring in the builders and decide what to do when something goes wrong. Rent comes in every week, even while the app is closed. When you sell, wait for offers or fly a buyer in for a better price.
+
 ## 0.46
 
 - **Big disruption days.** Every couple of weeks, snow, ash, fog, a strike or a power cut shuts part of the map. Stranded people ask you for help. You choose who to fly, which open airport to use and what to charge. The nearest airport has the longest queue. Your own booked flights can wait until things reopen.

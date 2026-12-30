@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.45.0",
-  "displayVersion": "0.46",
+  "version": "1.46.0",
+  "displayVersion": "0.47",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 4260845,
-  "sha256": "c78b0c47d252025e16dd3003c0cd063f4bbfe88ab3cee956fa370ec0ae7d8584",
-  "notes": "Disruption days, auctions, part-owned companies, foundation, awards and guide",
+  "size": 4369837,
+  "sha256": "5fca8adb8d9c6f39b60e0d0063943bf35515b4b35ede39e780dc72d3228e8bb8",
+  "notes": "Going public and Property",
   "released": "2026-12-30"
 }
