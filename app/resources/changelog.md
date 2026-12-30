@@ -4,7 +4,7 @@
 
 - **357,696 companies looking for investment.** They come from 621 industries, from cheese and church organs to rockets and lithium mines. No two have the same name or the same story.
 - **Find a company.** A new tab on the Investments page lets you search them all by name, product, city or country, and filter by sector, industry, size and part of the world. Press Surprise me for a random one.
-- **From £50,000 to £2 billion.** Start-ups want a little and giants want a lot. Bigger deals pay bigger introduction fees.
+- **From £50,000 to £1.8 billion.** Start-ups want a little and giants want a lot. Bigger deals pay bigger introduction fees.
 - **Companies have conditions.** There are 14 kinds. Some want a full visit, a smaller aircraft, a morning meeting, a gentle landing or an answer within three days. Others will only sign if Ember invests too, or if you've already closed a few deals.
 - New companies get in touch every few hours, and more can wait at once. The waiting list is shorter to read: press a company to open it.
 - First meetings are now always at a sensible time of day.
