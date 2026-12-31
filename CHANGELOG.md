@@ -1,5 +1,10 @@
 # Ember Aviation changelog
 
+## 0.58
+
+- **N1RH's engine fixed.** The registration on the Starlink page no longer smears towards the back of the engine. Every G650 picture is redrawn by itself.
+- **EI-AER** has its updated tail stripe.
+
 ## 0.57
 
 - **The real livery on the Starlink page.** Your G650s now show the paint they wear in X-Plane. The app reads the livery's own files, so any new repaint with the registration in its folder name shows up by itself, and updates if you change it.

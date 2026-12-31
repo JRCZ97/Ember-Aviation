@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.56.0",
-  "displayVersion": "0.57",
+  "version": "1.57.0",
+  "displayVersion": "0.58",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 5442492,
-  "sha256": "b9357a3a26d2cfea504340548bf9906d0a85a8104ae8c4e668b65ce6fab29393",
-  "notes": "Your G650s now wear their real liveries on the Starlink page, read from X-Plane, including any you add later",
+  "size": 5439243,
+  "sha256": "e62609b4ff9fef052212a0d91b08d1a559d2171075e4bc03eaade75925e5d244",
+  "notes": "Fixes N1RH's engine lettering on the Starlink page",
   "released": "2026-12-31"
 }
