@@ -1,5 +1,11 @@
 # Ember Aviation changelog
 
+## 0.56
+
+- **Starlink follows the sim.** The Starlink page turns off when X-Plane isn't connected, and comes back on by itself when it is.
+- **Wi-Fi switch.** Turn each G650's Wi-Fi on or off. Time spent switched off uses no data.
+- **Slower beacon.** The red beacon now flashes every 1.4 seconds, the same as the G650's.
+
 ## 0.55
 
 - **Dimmer beacon.** The flashing red beacon on the Starlink page is smaller and softer.
