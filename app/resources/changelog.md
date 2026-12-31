@@ -1,5 +1,11 @@
 # Ember Aviation changelog
 
+## 0.54
+
+- **Realistic Starlink speeds.** The Starlink page now shows the speed at the aircraft, usually 150 to 370 Mbps, going up and down with the satellite and how busy the area is.
+- **Three antennas.** Choose Compact (up to 250 Mbps), Earlier aviation (up to 500 Mbps) or the Performance Kit (up to 1 Gbps) for each G650.
+- **Shared between passengers.** See what the cabin is using, how many people are online and roughly how much speed each one gets.
+
 ## 0.53
 
 - **A more realistic G650 on the Starlink page.** Redrawn from a photo of a real one, with chrome wing and tail edges, engine intakes, cockpit glass, door, panel lines and shading.
