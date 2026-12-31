@@ -1,5 +1,12 @@
 # Ember Aviation changelog
 
+## 0.53
+
+- **A more realistic G650 on the Starlink page.** Redrawn from a photo of a real one, with chrome wing and tail edges, engine intakes, cockpit glass, door, panel lines and shading.
+- **Beacon moved.** The flashing red beacon is now under the fuselage, between the wings.
+- **Every registration has its own paint.** N1RH wears its real stripes, and the others each get their own colours. Press Change paint to pick a style and colours.
+- **It follows the aircraft you're flying.** With X-Plane connected, the picture switches to the G650 you've loaded. It also follows the aircraft picked at the top of the page.
+
 ## 0.52
 
 - **Starlink diagram.** It no longer freezes when you go to another page and come back.

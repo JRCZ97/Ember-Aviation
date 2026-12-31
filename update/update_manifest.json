@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.51.0",
-  "displayVersion": "0.52",
+  "version": "1.52.0",
+  "displayVersion": "0.53",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 4769586,
-  "sha256": "d2aa806be3afdf3bfa3f8f080cfe05536316a1440c08db5d8add4ddbaa1cf817",
-  "notes": "0.52: the Starlink diagram no longer freezes, and a proper G650",
-  "released": "2026-12-30"
+  "size": 4788388,
+  "sha256": "39a99be43b8d245ae3770c744e264cba7151a622960a5340aea75f2cd6ad557d",
+  "notes": "A more realistic G650 on the Starlink page, painted for the registration you're flying, with the beacon under the belly.",
+  "released": "2026-12-31"
 }
