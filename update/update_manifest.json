@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.55.0",
-  "displayVersion": "0.56",
+  "version": "1.56.0",
+  "displayVersion": "0.57",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 4796984,
-  "sha256": "438c2cc9d021edbce0987bb0d2346aea9ae0a4f18a8832e90712f0b68be51e57",
-  "notes": "Starlink turns off when X-Plane isn't connected, a Wi-Fi switch for each G650, and a slower beacon.",
+  "size": 5442492,
+  "sha256": "b9357a3a26d2cfea504340548bf9906d0a85a8104ae8c4e668b65ce6fab29393",
+  "notes": "Your G650s now wear their real liveries on the Starlink page, read from X-Plane, including any you add later",
   "released": "2026-12-31"
 }

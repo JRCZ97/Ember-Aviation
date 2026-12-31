@@ -1,5 +1,11 @@
 # Ember Aviation changelog
 
+## 0.57
+
+- **The real livery on the Starlink page.** Your G650s now show the paint they wear in X-Plane. The app reads the livery's own files, so any new repaint with the registration in its folder name shows up by itself, and updates if you change it.
+- **N472US fixed.** It has its proper white, red, gold and navy paint. The Kuwait, Bahrain, Saudi, Dutch, Zambian, AerCap and N1RH aircraft are right too.
+- **Change paint** still lets you pick your own style and colours, or go back to the real livery.
+
 ## 0.56
 
 - **Starlink follows the sim.** The Starlink page turns off when X-Plane isn't connected, and comes back on by itself when it is.
