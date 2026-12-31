@@ -1,5 +1,9 @@
 # Ember Aviation changelog
 
+## 0.55
+
+- **Dimmer beacon.** The flashing red beacon on the Starlink page is smaller and softer.
+
 ## 0.54
 
 - **Realistic Starlink speeds.** The Starlink page now shows the speed at the aircraft, usually 150 to 370 Mbps, going up and down with the satellite and how busy the area is.

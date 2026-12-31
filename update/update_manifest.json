@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.53.0",
-  "displayVersion": "0.54",
+  "version": "1.54.0",
+  "displayVersion": "0.55",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 4792380,
-  "sha256": "8ff4946357e34b56b9c97ee2228e2264001a667e5838e9804d138f656a0cb74c",
-  "notes": "Realistic Starlink speeds, three antennas to choose from, and how the speed is shared in the cabin.",
+  "size": 4792478,
+  "sha256": "776400cc9c9248e652645ab9b74817817a6bcd94ab524d9843a11ecd691e01c9",
+  "notes": "A dimmer red beacon on the Starlink page.",
   "released": "2026-12-31"
 }
