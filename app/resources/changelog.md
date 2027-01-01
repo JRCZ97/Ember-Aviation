@@ -1,5 +1,12 @@
 # Ember Aviation changelog
 
+## 0.59
+
+- **Client charters.** If your jet wears a company's paint, that company now offers you trips that suit it: Nike to a cup final, Visa to a board meeting, Google to a data centre. They pay 10% above the usual price, and more as you fly for them again. Find it under Special flights.
+- **Livery hangar.** Every livery in one place with its picture, hours flown and last airport. Filter by aircraft, search by registration or company, and add any of them to your fleet. New G650, G550 and Falcon 8X repaints in X-Plane turn up by themselves. Find it under Aircraft.
+- **Aircraft swaps.** About once a week, a jet with a trip coming up is called into the workshop, and you choose another one to cover it. You can also change a trip's aircraft yourself on the Trips page. Turn the surprise visits off in the Hangar.
+- **It knows which jet you're sitting in.** Load a livery that isn't in your fleet and the Requests page offers to add it, with its details filled in.
+
 ## 0.58
 
 - **N1RH's engine fixed.** The registration on the Starlink page no longer smears towards the back of the engine. Every G650 picture is redrawn by itself.

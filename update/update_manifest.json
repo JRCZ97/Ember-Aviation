@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.57.0",
-  "displayVersion": "0.58",
+  "version": "1.58.0",
+  "displayVersion": "0.59",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 5439243,
-  "sha256": "e62609b4ff9fef052212a0d91b08d1a559d2171075e4bc03eaade75925e5d244",
-  "notes": "Fixes N1RH's engine lettering on the Starlink page",
-  "released": "2026-12-31"
+  "size": 6135666,
+  "sha256": "c85024134897291068ff9387be48a06cfb291e46273c9e44d2d81cc35587c269",
+  "notes": "Client charters, livery hangar and aircraft swaps",
+  "released": "2027-01-01"
 }
