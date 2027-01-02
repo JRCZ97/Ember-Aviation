@@ -1,5 +1,19 @@
 # Ember Aviation changelog
 
+## 0.62
+
+All in Career:
+
+- **Passengers ask for things.** Partway through a flight they might want to go somewhere else, arrive sooner, join a call or be promised a gentle landing, or somebody may fall ill. What you choose changes the pay and your reputation.
+- **Sell seats on empty flights.** Set a price before you leave and see how many go. You can also fly an aircraft home from the Aircraft page.
+- **Urgent cargo, organ transfers and patients.** Tighter deadlines and better pay.
+- **Upgrades.** Leather seats, Starlink Wi-Fi, a medical kit, a quiet cabin, a galley, a bedroom and a shower. The Upgrades page appears once you've unlocked your first one, and each new one shows up when you've earned it.
+- **Investors.** Sell a share of the company for cash, then meet them every three months.
+- **Auctions.** Cheap used aircraft with hidden faults. Have them inspected before you bid.
+- **Monthly report.** Which aircraft and crews make money, which don't, and what to do about it.
+- **Staff stories.** Birthdays, fallings-out, time off, first officers ready to be captains, and captains ready to retire.
+- **Chief pilot.** Once you have three pilots you can hire one to fill gaps in your crews and book training.
+
 ## 0.61
 
 - **Lease a G650 from the start of your career.** There's always a G650 on the Buy and lease page now.
