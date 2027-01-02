@@ -1,0 +1,33 @@
+/* Ember Career • scoped to the separate simulator workspace */
+#cx .cx-tabs { flex-wrap:wrap; gap:3px 5px; padding-block:5px; scrollbar-width:thin }
+#cx .cx-tabs button { border-radius:7px; padding:8px 11px; font-size:13px }
+#cx .cx-tabs button.on { box-shadow:inset 0 -3px var(--cc) }
+#cx .ed-title {
+  padding:24px 28px; border-radius:16px; margin:0 0 16px;
+  background:radial-gradient(ellipse at right top,color-mix(in srgb,var(--cc) 40%,transparent),transparent 68%),linear-gradient(110deg,#0c192e,#193451);
+  color:white; border-left:5px solid var(--cc)
+}
+#cx .ed-title small { color:#b4dceb; letter-spacing:1.6px; font:600 12px Inter,sans-serif }
+#cx .ed-title h2 { margin:10px 0 6px!important; color:white; font:600 clamp(22px,2vw,32px) Barlow,sans-serif; overflow-wrap:anywhere }
+#cx .ed-title p { margin:6px 0 10px; color:#dbeafa; font-size:14px }
+#cx .ed-title button.cx-b { background:#ffffff17; color:white; border:1px solid #ffffff45; margin:6px 8px 0 0 }
+#cx .ed-title button.cx-b:hover { background:#ffffff30 }
+#cx .ed-title progress { width:min(400px,100%); height:9px; accent-color:#69dfc9 }
+#cx .ed-strip,#cx .ed-grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); margin-bottom:16px }
+#cx .ed-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#cx .ed-strip>div { background:var(--solid); padding:16px; border:1px solid var(--line); border-radius:12px }
+#cx .ed-strip small { color:var(--mute); font-size:13px }
+#cx .ed-strip b { display:block; font:600 22px Barlow,sans-serif; margin-top:5px }
+#cx .ed-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid var(--line); font-size:14px }
+#cx .ed-row strong { text-align:right; font-weight:600; max-width:65%; font-variant-numeric:tabular-nums }
+#cx .ed-row>* { overflow-wrap:anywhere }
+#cx .ed-grid .ed { margin:0 }
+#cx .ed p { color:var(--mute); font-size:14px; line-height:1.55 }
+#cx .ed button { margin:4px }
+#cx .ed button:disabled { opacity:.55 }
+#cx button:focus-visible,#cx input:focus-visible { outline:3px solid #309bd6; outline-offset:2px }
+@media (max-width:870px),(max-height:740px) {
+  #cx .cx-tabs { flex-wrap:nowrap; overflow-x:auto }
+  #cx .ed-grid { grid-template-columns:1fr }
+  #cx .ed-title { padding:18px }
+}
