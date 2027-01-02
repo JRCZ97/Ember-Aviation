@@ -3,8 +3,8 @@
   "version": "1.60.0",
   "displayVersion": "0.61",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 6273596,
-  "sha256": "0b6633825c2a0c502fdaab077944ca52c4e688c2d4659561c16595b5811a8db2",
-  "notes": "Lease a G650 by the hour in Career",
+  "size": 6315518,
+  "sha256": "c883db08d52aebe1ec4c96e6ea36f67812c18685df2be5b7be86cdfc4ba30099",
+  "notes": "Career: passenger requests, upgrades, investors, auctions and more",
   "released": "2027-01-02"
 }
