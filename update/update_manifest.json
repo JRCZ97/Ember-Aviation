@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.59.0",
-  "displayVersion": "0.60",
+  "version": "1.60.0",
+  "displayVersion": "0.61",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 6271319,
-  "sha256": "3e337aaf95a09f72addb047fbd087aac86096c54126e5ca7b57a76d06099789b",
-  "notes": "Career mode: start and grow your own company",
+  "size": 6273596,
+  "sha256": "0b6633825c2a0c502fdaab077944ca52c4e688c2d4659561c16595b5811a8db2",
+  "notes": "Lease a G650 by the hour in Career",
   "released": "2027-01-02"
 }

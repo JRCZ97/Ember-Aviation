@@ -1,5 +1,11 @@
 # Ember Aviation changelog
 
+## 0.61
+
+- **Lease a G650 from the start of your career.** There's always a G650 on the Buy and lease page now.
+- **Lease by the hour.** A new way to get any aircraft: a deposit, then a price for each hour you fly, and nothing in a month you don't fly. Insurance is included, and you can still buy it after three months.
+- **Find any type** has moved to the top of the Buy and lease page.
+
 ## 0.60
 
 - **Career.** There's a new box at the top of the app: Operations and Career. Career opens a second app where you start your own company. It has its own money, calendar and save file, so your normal fleet and trips aren't touched.
