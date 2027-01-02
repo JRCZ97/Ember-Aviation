@@ -1,5 +1,15 @@
 # Ember Aviation changelog
 
+## 0.60
+
+- **Career.** There's a new box at the top of the app: Operations and Career. Career opens a second app where you start your own company. It has its own money, calendar and save file, so your normal fleet and trips aren't touched.
+- **Aircraft your way.** Lease one, finance it with a deposit, or buy it outright. After three months you can buy a leased aircraft at the price agreed on day one, and the deposit and half your rent come off.
+- **People.** Hire captains, first officers, cabin crew, engineers, operations officers, sales managers and an accountant. Trained crews find work and fly it while you fly something else.
+- **The bank.** Take out loans, pay them off early and build a bank rating that makes borrowing cheaper. Go too far overdrawn for three months and the company closes.
+- **Flying.** Pick a job and fly it in X-Plane. It's followed from the moment you taxi until you park, and a smooth landing earns a tip. You can also mark legs as flown.
+- **Growing.** Reputation, contracts, servicing, bigger premises and 18 goals to work through.
+- **Six more jets in the livery hangar:** VP-CPM, LX-ICE, N317LL, VP-BAC, 8P-ASD and 8P-BSD. Their companies offer charters too, apart from LX-ICE, which flies for a charter operator.
+
 ## 0.59
 
 - **Client charters.** If your jet wears a company's paint, that company now offers you trips that suit it: Nike to a cup final, Visa to a board meeting, Google to a data centre. They pay 10% above the usual price, and more as you fly for them again. Find it under Special flights.

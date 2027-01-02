@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.58.0",
-  "displayVersion": "0.59",
+  "version": "1.59.0",
+  "displayVersion": "0.60",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 6135666,
-  "sha256": "c85024134897291068ff9387be48a06cfb291e46273c9e44d2d81cc35587c269",
-  "notes": "Client charters, livery hangar and aircraft swaps",
-  "released": "2027-01-01"
+  "size": 6271319,
+  "sha256": "3e337aaf95a09f72addb047fbd087aac86096c54126e5ca7b57a76d06099789b",
+  "notes": "Career mode: start and grow your own company",
+  "released": "2027-01-02"
 }

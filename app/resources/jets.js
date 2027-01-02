@@ -41,6 +41,10 @@ c|KSL Capital Partners|hotels|KAPA|N898ES
 c|White Lodging|hotels|KGYY|N900DW
 c|AT&T|tech|KDAL|N906SB
 c|Volvo|auto|ESGG|OY-RAB OY-RAD
+c|Wabit Global|other|VHHH|VP-CPM
+c|JRK Property Holdings|property|KVNY|N317LL
+c|Grupo Santo Domingo|food|SKBO|VP-BAC 8P-ASD 8P-BSD
+o|Global Jet Luxembourg||ELLX|LX-ICE
 o|Nomad Aviation||LSZH|HB-JLO
 o|Luminair||EDDF|D-ALIN D-ARIE D-ASIM
 o|Tyrolean Jet Services Malta||LMML|9H-XONE
@@ -74,7 +78,7 @@ p|||LSZH|HB-JAA HB-JAB HB-JFQ HB-JFR HB-JFS
 p|||LIML|I-AFIT
 p|||EGLF|G-SVNX M-BHOY M-DUBS M-FALZ M-LJGI M-REEE VP-BVY VP-BZE
 p|||KTEB|N4144 N424JG N70FL N999BE`;
-const J550 = ["HZ-MS5A", "HZ-MS5B", "7T-VPG", "N96UA"], J650 = "N1KE N3546 N6453 N708V N232G N82123 N100A N200A N100AY HL8550 HL8372 HL8299 HL8068 N805TM N811TM N898NC N900NC N988NC XA-OLE HS-KVS EI-AER N1RH HB-JLO 4K-AI88 4K-ASG 9K-GGA 9K-GGB 9K-GGC 9K-GGD A9C-BAH 9M-ZZZ HZ-HM65 HZ-HM66 HZ-HM67 HZ-MD6 HZ-MD62 N472US AF001 V-117 XA-OVR".split(" ");
+const J550 = ["HZ-MS5A", "HZ-MS5B", "7T-VPG", "N96UA"], J650 = "VP-CPM LX-ICE N317LL VP-BAC 8P-ASD 8P-BSD N1KE N3546 N6453 N708V N232G N82123 N100A N200A N100AY HL8550 HL8372 HL8299 HL8068 N805TM N811TM N898NC N900NC N988NC XA-OLE HS-KVS EI-AER N1RH HB-JLO 4K-AI88 4K-ASG 9K-GGA 9K-GGB 9K-GGC 9K-GGD A9C-BAH 9M-ZZZ HZ-HM65 HZ-HM66 HZ-HM67 HZ-MD6 HZ-MD62 N472US AF001 V-117 XA-OVR".split(" ");
 const JTY = {G650: "Gulfstream G650ER", G550: "Gulfstream G550", F8X: "Dassault Falcon 8X"}, JNOPIC = ["N96UA", "VPBZE"], JET = {};
 JCO.trim().split("\n").forEach(l => { const [k, co, ind, base, R_] = l.split("|"); R_.split(" ").forEach(reg => { const id = regKey(reg); JET[id] = {id, reg, k, co, ind, base, ty: J550.includes(reg) ? "G550" : J650.includes(reg) ? "G650" : "F8X", pic: JNOPIC.includes(id) ? null : `data/jets/${id}.webp`}; }); });
 // ---------- what each company would send you to do ----------
@@ -272,7 +276,7 @@ const jetPic = A => { const u = picURL(A.id), j = jetOf(A), h = HGS.L[regKey(A.r
 function swGo(id, bid) { const t = byTrip(id), B = acById(bid); closeModal(); if (!swOK(t) || !B) return toast("That trip can't change aircraft now."); const f = swFit(t, B); if (f.no) return toast(`${B.reg}: ${f.no}.`); const old = t.reg, A = acById(t.ac), fix = A && mxDown(A), q0 = t.quote; Object.assign(t, {ac: B.id, reg: B.reg, type: typeOf(B).name, legs: f.legs, quote: f.q}); delete t.ready; if (fix) t.swp = {from: old, t: Date.now()}; const cs = nextCS(B, t.legs.length); t.legs.forEach((L, i) => L.cs = cs[i]); ST.sel = B.id; ST.offers = ST.offers.filter(o => { const a = acById(o.ac); return !a || a.id !== B.id || fitsCal(a, o); }); const S = swS(); S.H.unshift({t: Date.now(), from: old, to: B.reg, a: t.legs.find(L => !L.pos).a, b: swTo(t), d: f.q - q0, late: f.late}); S.H = S.H.slice(0, 20); save(); show("trips"); toast(`${B.reg} covers for ${old}. ${f.pos ? `First fly it to ${cityOf(f.pos.b)}, off at ${tLocal(f.pos.dep, tzOf(f.pos.a))} local.` : f.late > 5 ? "They've been told it leaves a little later." : "The client has been told."}`); }
 // the client waits until the aircraft is ready, for a smaller bill
 function swWait(id) { const t = byTrip(id); closeModal(); if (!swOK(t)) return; const A = acById(t.ac), d = A && mxS(A).down; if (!d) return; const to = dayTime(Math.ceil((d.until + 2 * HOUR) / 9e5) * 9e5, t.legs[0].a), mv = to - t.legs[0].dep; if (mv <= 0) return toast("It'll be ready in time."); const V = {...t, legs: t.legs.map(L => ({...L, dep: L.dep + mv}))}; if (!fitsCal(A, V)) return toast(`${A.reg} has another trip then. Send a different aircraft.`); t.legs = V.legs; t.legs.forEach(L => { delete L.ofp; }); t.quote = Math.round(t.quote * .88 / 50) * 50; save(); show("trips"); toast(`They'll wait. ${A.reg} now leaves on ${dLocal(to, tzOf(t.legs[0].a))} at ${tLocal(to, tzOf(t.legs[0].a))}, for 12% less.`); }
-function swTick(force) { if (!LOADED || SIM) return false; const S = swS(), now = Date.now(); if (!force && (S.off || now < S.next || document.querySelector(".ov") || typing() || XP.phase === "air")) return false;
+function swTick(force) { if (!LOADED || SIM || (!force && document.body.classList.contains("cxon"))) return false; const S = swS(), now = Date.now(); if (!force && (S.off || now < S.next || document.querySelector(".ov") || typing() || XP.phase === "air")) return false;
   const C = ST.trips.filter(t => { if (!swOK(t) || t.status !== "booked") return false; const A = acById(t.ac), d = t.legs[0].dep - now; if (!A || mxDown(A) || mxS(A).down || crewOn(A) || d < 6 * HOUR || d > 6 * DAY) return false; return !ST.trips.some(u => u !== t && u.ac === A.id && liveT(u) && u.legs[0].dep < t.legs[0].dep) && swFleet(A).some(B => { const f = swFit(t, B); return !f.no && f.late < 180; }); });
   if (!C.length) { if (!force) S.next = now + 30 * 6e4; return false; } const t = pick(C), A = acById(t.ac), k = pick(SWK), T = typeOf(A); mxS(A).down = {kind: "sw", label: k[0], from: now, until: t.legs[0].dep + (6 + R(30)) * HOUR, cost: Math.round(T.rate * k[1])}; book(-Math.round(T.rate * k[1]), "defect", `${k[0]}, ${A.reg}`, A); S.next = now + (5 + R(6)) * DAY; save(); render(); notify("Ember Aviation · aircraft change", `${A.reg} has to go into the workshop: ${k[0].toLowerCase()}. Choose another aircraft for its next trip.`); swForm(t.id); return true; }
 setInterval(() => { try { swTick(); } catch (e) { console.error(e); } }, 60000);
