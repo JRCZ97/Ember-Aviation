@@ -1,5 +1,14 @@
 # Ember Aviation changelog
 
+## 0.64
+
+- **Command Centre.** Start the day with your next flight, aircraft needing attention, market conditions and progress towards promotion.
+- **My Career.** Start as an employed pilot with a supplied Citation Mustang or run your own company. After ten flying hours and your outstanding jobs, you can go independent. Existing careers keep their hours, fleet and finances.
+- **Pilot pay.** Progress through eight ranks, manage a personal account and renew your medical and simulator check. Owner pilots now draw a salary from company wages each month.
+- **Flight reports.** Review up to 30 sectors and replay recorded X-Plane tracks. See landing rate, runway position, fuel use and score deductions when available. Manual flights stay unscored.
+- **Engineering.** After a landing above 600 fpm, clear the paid inspection before flying the aircraft again.
+- **Intelligence.** Follow fuel prices, seasonal demand, borrowing rates and aircraft values. Look for public contracts, parts shortages and opportunities to acquire a struggling operator.
+
 ## 0.63
 
 All in Career:

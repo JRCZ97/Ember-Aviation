@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.62.0",
-  "displayVersion": "0.63",
+  "version": "1.63.0",
+  "displayVersion": "0.64",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 6362663,
-  "sha256": "aba94b0ac52d29f20739881fab897f221d2e379db8b331098b544d04d4367dbb",
-  "notes": "Career: regular clients, live weather, events, tours, map, factory orders, terminal and safety",
+  "size": 6393263,
+  "sha256": "0687feb65ed9f55fc2f3351c496b323bf08e8fd4cc942cd1fe1e6f1774125539",
+  "notes": "Career 0.64 adds the Command Centre, pilot progression and pay, X-Plane flight reports, engineering inspections and a dynamic economy.",
   "released": "2027-01-02"
 }

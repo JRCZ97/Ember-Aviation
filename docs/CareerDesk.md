@@ -1,4 +1,4 @@
-# Ember Aviation • Career preview
+# Ember Aviation • Career 0.64
 
 Open Career and choose an owner budget or Employed pilot. In the employed route your operator supplies a Citation Mustang. Complete 10 flying hours, finish outstanding jobs, then use My Career to return it and start independently. The employer keeps the operating funds. You keep your personal balance and start with £90,000 of business capital.
 
@@ -18,4 +18,4 @@ Intelligence shows up to 90 days of simulated demand, fuel, import costs and air
 
 ## Engineering checks
 
-Run `node tests/careerdesk.cjs`. Before publishing, test the packaged UI at narrow and wide sizes and fly a complete live X-Plane leg including a registration mismatch. Check the actual simulator data against the report. Pre-extension saves are copied to emberAviationCareerBeforeCareerDesk before migration. Keep an independent backup before testing. This branch does not publish a production update.
+Run `node tests/careerdesk.cjs`. For manual regression checks, test the packaged UI at narrow and wide sizes and fly a complete live X-Plane leg including a registration mismatch. Check the actual simulator data against the report. Pre-extension saves are copied to emberAviationCareerBeforeCareerDesk before migration. Keep an independent backup before testing.

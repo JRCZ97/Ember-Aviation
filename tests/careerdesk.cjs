@@ -59,4 +59,7 @@ for (let day=0;day<400;day++){CX.t+=DAY;CX.market2.tender=CX.t+DAY;d.tick(()=>.7
 check(CX.market2.history.length===90 && CX.fuel<=1.5 && CX.market2.index<=1.25,"bounded simulation");
 `;
 new Function([setup,...modules,checks].join("\n"))();
-console.log("Career integration checks passed.");
+const migration="const DESK=true;\nlet saved, previous;\nconst Neutralino={storage:{getData:async()=>saved,setData:async (key,value)=>{check(key===CXKEY+\"BeforeCareerDesk\",\"backup key\");previous=value;}}};\ncxStart({home:\"EGLF\",start:\"mid\",name:\"Existing operator\"});\ndelete CX.me.record; delete CX.market2; CX.me.hrs=651;CX.me.n=98;CX.cash=250333;\nCX.fleet.push({type:TYPES[0].name,id:991,reg:\"G-TEST\",own:\"own\",loc:\"EGLF\",cond:88,svc:101,age:4});\nsaved=JSON.stringify(CX);\nCX=null;CXLOADED=false;\ncheck(await cxLoad() && previous===saved && CX.me.record.grade===3 && CX.fleet[0].reg===\"G-TEST\" && CX.cash===250333,\"migration\");\nCXLOADED=false;CX=null;previous=null;\nNeutralino.storage.setData=async()=>{throw Error(\"No storage space\")};\ncheck(!(await cxLoad())&&!CXLOADED&&!CX,\"backup failure protects prior save\");\nsaved=\"{\";\ncheck(!(await cxLoad())&&!CXLOADED&&!CX,\"invalid input guard\");";
+new Function("console", "return (async()=>{"+[setup,...modules,migration].join("\n")+"})()")({error:()=>{}})
+  .then(()=>console.log("Career integration and migration checks passed."))
+  .catch(e=>{console.error(e);process.exitCode=1});
