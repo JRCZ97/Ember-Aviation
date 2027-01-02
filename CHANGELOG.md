@@ -1,5 +1,19 @@
 # Ember Aviation changelog
 
+## 0.63
+
+All in Career:
+
+- **Regular clients.** Fly somebody well and they may ask for you again. Each has a habit, such as always wanting the same aircraft or hating a firm landing. They pay more as they get to know you, and leave if you let them down.
+- **Live weather.** The Fly page shows the real weather at both ends. In fog you can wait, go somewhere else or have a look. In strong winds a firmer landing is forgiven.
+- **Big events.** Race weekends, finals and summits push prices up. You need a parking slot, and they run out.
+- **Tours.** One client, five or six cities, about a week.
+- **Map.** Your whole fleet through the day, with your own flight live from X-Plane.
+- **New aircraft from the factory.** Choose the type and cabin, pay in three stages, and collect it. Servicing is free for a year.
+- **Your own terminal.** Build a lounge at your home airport, earn from visiting aircraft, and extend it twice.
+- **Safety record.** Hard landings and late servicing bring inspectors. A clean record means better pay and cheaper insurance.
+- **Keep an aircraft back.** If your crews have taken every aircraft, the Jobs page lets you keep one for yourself.
+
 ## 0.62
 
 All in Career:

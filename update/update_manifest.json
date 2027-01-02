@@ -1,10 +1,10 @@
 {
   "applicationId": "uk.co.embergroup.aviation.pilot",
-  "version": "1.61.0",
-  "displayVersion": "0.62",
+  "version": "1.62.0",
+  "displayVersion": "0.63",
   "resourcesURL": "https://raw.githubusercontent.com/JRCZ97/Ember-Aviation/main/update/resources.neu",
-  "size": 6316875,
-  "sha256": "f6281968d345ec44e5e9e9aa3b0d99486f8289d481adf36bd6be215e5eb7a12a",
-  "notes": "Career: passenger requests, upgrades, investors, auctions and more",
+  "size": 6362663,
+  "sha256": "aba94b0ac52d29f20739881fab897f221d2e379db8b331098b544d04d4367dbb",
+  "notes": "Career: regular clients, live weather, events, tours, map, factory orders, terminal and safety",
   "released": "2027-01-02"
 }
